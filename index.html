@@ -185,6 +185,43 @@ table.gr{min-width:0}.gr td{padding:4px 6px}.gr th{padding:6px}
 .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
 .login-account-list{max-height:180px;overflow-y:auto}
 .login-account-selected{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+/* vitrine pública: a primeira tela de quem ainda não entrou */
+.lp{--eo:cubic-bezier(.23,1,.32,1);min-height:100vh;display:flex;flex-direction:column}
+.lp-bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--bd)}
+.lp-bar .marca img{width:32px;filter:none}
+.lp-bar .marca b{display:block;font-size:17px;line-height:1;color:var(--hd)}
+.lp-bar .marca small{display:block;font-size:10px;letter-spacing:.16em;color:var(--mut)}
+.lp-sp{flex:1}
+.lp-bt{border:1px solid var(--ac);border-radius:9px;padding:9px 18px;background:var(--ac);color:#fff;font:inherit;font-weight:600;cursor:pointer;transition:transform 160ms var(--eo),background-color 160ms ease,border-color 160ms ease}
+.lp-bt:active{transform:scale(.97)}
+.lp-bt:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+.lp-bt.ghost2{background:transparent;color:var(--tx);border-color:var(--bd)}
+.lp-bt.ghost2:hover{border-color:var(--ac)}
+.lp-hero{max-width:1120px;width:100%;margin:0 auto;padding:76px 24px 44px}
+.lp-hero h1{margin:0;max-width:15ch;font-size:clamp(34px,6.2vw,62px);line-height:1.03;letter-spacing:-.025em;color:var(--hd)}
+.lp-hero p{margin:16px 0 0;max-width:44ch;font-size:17px;color:var(--mut)}
+.lp-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.lp-sec{max-width:1120px;width:100%;margin:0 auto;padding:0 24px 80px}
+.lp-sec h2{margin:0 0 16px;font-size:13px;font-weight:600;color:var(--mut)}
+.lp-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:18px}
+.lp-card{border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:var(--card);opacity:0;animation:lp-sobe 320ms var(--eo) forwards;transition:border-color 180ms ease}
+@keyframes lp-sobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.lp-ft{position:relative;aspect-ratio:3/4;background:var(--bg)}
+.lp-ft img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity 260ms var(--eo),filter 260ms var(--eo)}
+.lp-ft .verso{opacity:0;filter:blur(5px)}
+/* o giro frente/costas só onde existe mouse de verdade; no toque o dedo dispara hover sem querer */
+@media (hover:hover) and (pointer:fine){
+.lp-card:hover{border-color:var(--ac)}
+.lp-card:hover .lp-ft .frente{opacity:0;filter:blur(5px)}
+.lp-card:hover .lp-ft .verso{opacity:1;filter:blur(0)}
+}
+.lp-txt{padding:12px 14px}
+.lp-txt strong{font-size:16px;color:var(--hd)}
+.lp-txt span{color:var(--mut)}
+.lp-txt small{display:block;margin-top:6px;color:var(--tx);font-variant-numeric:tabular-nums}
+.lp-vazio{grid-column:1/-1;margin:0;color:var(--mut)}
+.lp-rod{margin-top:auto;padding:20px 24px;border-top:1px solid var(--bd);color:var(--mut);font-size:13px}
+@media (prefers-reduced-motion:reduce){.lp-card{animation:none;opacity:1}.lp-ft img{transition:opacity 120ms linear}}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -260,12 +297,44 @@ if(saindo)return;saindo=true;
 try{document.querySelectorAll('dialog[open]').forEach(d=>d.close())}catch(e){}
 mostraLogin('Sua sessão expirou. Entre novamente.');
 }
+// vitrine pública: lê a vista "vitrine" (só ref, nome, preço e fotos). Custo, estoque e margem seguem trancados em docs.
+async function mostraVitrine(){
+$('#auth-actions').style.display='none';
+const shell=document.getElementById('app-shell');
+if(shell) shell.style.display='none';
+document.getElementById('login-container').innerHTML=`<div class="lp">
+<header class="lp-bar">
+<div class="marca"><img src="img/outline-logo.png" alt=""><div><b class="num">OUTLINE</b><small class="num">CONFECÇÃO</small></div></div>
+<span class="lp-sp"></span>
+<button class="lp-bt" type="button" onclick="mostraLogin()">Entrar</button>
+</header>
+<section class="lp-hero">
+<h1>Short direto da fábrica.</h1>
+<p>Lojista e representante entram, veem a grade de tamanhos e fecham o pedido na mesma tela.</p>
+<div class="lp-acoes"><button class="lp-bt" type="button" onclick="mostraLogin('','lojista')">Entrar como lojista</button><button class="lp-bt ghost2" type="button" onclick="mostraLogin('','representante')">Entrar como representante</button></div>
+</section>
+<section class="lp-sec">
+<h2>Modelos</h2>
+<div class="lp-grade" id="lp-grade"><p class="lp-vazio">Carregando os modelos…</p></div>
+</section>
+<footer class="lp-rod">Outline Confecção · preço por peça, sujeito a alteração</footer>
+</div>`;
+const {data,error}=await sb.from('vitrine').select('ref,nome,preco,preco_g,img_frente,img_costas').order('ref');
+const g=document.getElementById('lp-grade');
+if(!g)return; // o visitante já clicou em Entrar enquanto carregava
+if(error){console.error(error);g.innerHTML='<p class="lp-vazio">Não consegui carregar os modelos agora. Atualize a página.</p>';return}
+if(!data||!data.length){g.innerHTML='<p class="lp-vazio">Nenhum modelo cadastrado ainda.</p>';return}
+g.innerHTML=data.map((p,i)=>`<article class="lp-card" style="animation-delay:${i*50}ms">
+<div class="lp-ft">${p.img_frente?`<img class="frente" src="${imgUrl(p.img_frente)}" alt="${esc(p.nome)}, frente" loading="lazy">`:'<div class="semfoto" style="position:absolute;inset:0"></div>'}${p.img_frente&&p.img_costas?`<img class="verso" src="${imgUrl(p.img_costas)}" alt="" loading="lazy">`:''}</div>
+<div class="lp-txt"><strong class="num">${esc(p.ref)}</strong> <span>${esc(p.nome)}</span><small>P–GG ${brl(p.preco)} · G1–G4 ${brl(p.preco_g)}</small></div>
+</article>`).join('');
+}
 function mostraLogin(msg,perfil='admin'){
 $('#auth-actions').style.display='none';
 const shell=document.getElementById('app-shell');
 if(shell) shell.style.display='none';
 const loginContainer=document.getElementById('login-container');
-loginContainer.innerHTML=`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--sidebar)"><div class="c" style="width:100%;max-width:400px"><div style="text-align:center;margin-bottom:24px"><img src="img/outline-logo.png" alt="" style="width:64px"><h1 class="num" style="margin:4px 0 0;font-size:34px;color:var(--hd)">OUTLINE</h1><p style="margin:8px 0 0;color:var(--mut);font-size:14px">Gestão de pedidos, estoque e produção</p></div><form class="c" style="padding:24px" onsubmit="entrar(event)"><h2 style="margin:0 0 8px;font-size:20px;font-weight:500">Entrar</h2>${msg?`<div class="alert" style="margin-bottom:16px">${esc(msg)}</div>`:''}<label style="margin-bottom:16px">Perfil de acesso<select name="perfil" id="login-perfil" onchange="atualizaLoginPerfil(this.value)" style="margin-top:6px">${Object.entries(PERFIS).map(([k,v])=>`<option value="${k}"${k===perfil?' selected':''}>${v}</option>`).join('')}</select></label><label id="login-usuario-manual" style="margin-bottom:16px">Usuário<input id="login-usuario-texto" name="usuario" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-top:6px"></label><label id="login-conta-wrap" hidden style="margin-bottom:16px">Usuário<select id="login-conta" name="usuario" class="login-account-list" size="1" disabled onchange="selecionarLoginConta(this)" style="margin-top:6px"></select><span id="login-conta-selecionado" class="login-account-selected" hidden><span id="login-conta-nome"></span><button type="button" class="sm" onclick="trocarLoginConta()" style="margin-top:8px">Alterar</button></span></label><small id="login-list-note" style="display:block;color:var(--mut);margin:-8px 0 16px" hidden></small><label style="margin-bottom:16px">Senha<span class="pw"><input id="login-senha" name="senha" type="password" required autocomplete="current-password">${olho()}</span></label><div class="row end" style="margin-top:20px"><button class="pri" style="width:100%;min-height:48px">Entrar</button></div><div id="turnstile-widget" style="margin:16px 0"></div><small id="loginmsg" style="color:var(--mut);display:block;text-align:center;margin-top:12px"></small></form></div></div>`;
+loginContainer.innerHTML=`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--sidebar)"><div class="c" style="width:100%;max-width:400px"><div style="text-align:center;margin-bottom:24px"><img src="img/outline-logo.png" alt="" style="width:64px"><h1 class="num" style="margin:4px 0 0;font-size:34px;color:var(--hd)">OUTLINE</h1><p style="margin:8px 0 0;color:var(--mut);font-size:14px">Gestão de pedidos, estoque e produção</p><button type="button" class="lp-bt ghost2" style="margin-top:14px" onclick="mostraVitrine()">Ver os modelos</button></div><form class="c" style="padding:24px" onsubmit="entrar(event)"><h2 style="margin:0 0 8px;font-size:20px;font-weight:500">Entrar</h2>${msg?`<div class="alert" style="margin-bottom:16px">${esc(msg)}</div>`:''}<label style="margin-bottom:16px">Perfil de acesso<select name="perfil" id="login-perfil" onchange="atualizaLoginPerfil(this.value)" style="margin-top:6px">${Object.entries(PERFIS).map(([k,v])=>`<option value="${k}"${k===perfil?' selected':''}>${v}</option>`).join('')}</select></label><label id="login-usuario-manual" style="margin-bottom:16px">Usuário<input id="login-usuario-texto" name="usuario" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-top:6px"></label><label id="login-conta-wrap" hidden style="margin-bottom:16px">Usuário<select id="login-conta" name="usuario" class="login-account-list" size="1" disabled onchange="selecionarLoginConta(this)" style="margin-top:6px"></select><span id="login-conta-selecionado" class="login-account-selected" hidden><span id="login-conta-nome"></span><button type="button" class="sm" onclick="trocarLoginConta()" style="margin-top:8px">Alterar</button></span></label><small id="login-list-note" style="display:block;color:var(--mut);margin:-8px 0 16px" hidden></small><label style="margin-bottom:16px">Senha<span class="pw"><input id="login-senha" name="senha" type="password" required autocomplete="current-password">${olho()}</span></label><div class="row end" style="margin-top:20px"><button class="pri" style="width:100%;min-height:48px">Entrar</button></div><div id="turnstile-widget" style="margin:16px 0"></div><small id="loginmsg" style="color:var(--mut);display:block;text-align:center;margin-top:12px"></small></form></div></div>`;
 const recoveryButton=document.createElement('button');
 recoveryButton.id='recovery-button';
 recoveryButton.type='button';
@@ -568,7 +637,7 @@ const pedDesatual=o=>['Pendente','Aprovado','Faturado'].includes(o.status)&&(o.i
 (async()=>{
 const {data:{session}}=await sb.auth.getSession();
 const {data:{user}}=session?await sb.auth.getUser():{data:{}};
-if(!session||!user){if(session)await sb.auth.signOut({scope:'local'});mostraLogin();return}
+if(!session||!user){if(session)await sb.auth.signOut({scope:'local'});mostraVitrine();return}
 const {data:profile,error:profileError}=await sb.from('user_profiles').select('user_id,role,store_name,rep_id,must_change_password,contact_email,contact_whatsapp,contact_name,is_principal,permissoes').eq('user_id',user.id).maybeSingle();
 if(profileError||!profile||!PERFIS[profile.role]||(profile.role==='lojista'&&!profile.store_name)||(profile.role==='representante'&&!profile.rep_id)){
 await sb.auth.signOut({scope:'local'});mostraLogin('Esta conta ainda não tem um perfil de acesso válido. Peça ao administrador para configurá-lo.');return;
