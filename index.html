@@ -337,6 +337,19 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .lp-hero .lp-acoes .lp-bt{flex:1 1 100%;min-height:52px;padding:0 18px;font-size:16px}
 .lp-bar .lp-in{min-height:56px}
 }
+/* modelos: foto grande sem moldura, nome e referência embaixo (sem preço), contagem e ordenação */
+.lp-grade{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:36px clamp(12px,1.6vw,20px)}
+.lp-card{border:0;border-radius:0;background:transparent}
+.lp-ft{background:#ececea;overflow:hidden}
+.lp-ft img{transition:opacity 260ms var(--eo),filter 260ms var(--eo),transform 700ms var(--eo)}
+@media (hover:hover) and (pointer:fine){.lp-card:hover{border-color:transparent}.lp-card:hover .lp-ft img{transform:scale(1.04)}}
+.lp-txt{padding:12px 2px 0}
+.lp-txt strong{font-family:var(--font-ui);font-size:16px;font-weight:600;line-height:1.3;text-transform:none}
+.lp-txt .nm{margin-top:3px;font-size:13px}
+.lp-qtd{color:var(--mut);font-size:.45em;vertical-align:middle;letter-spacing:0}
+.lp-ord{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut)}
+.lp-ord select{width:auto;border:1px solid var(--bd);border-radius:999px;padding:9px 14px;background:var(--card);color:var(--tx);font:inherit;font-weight:600}
+@media (max-width:560px){.lp-grade{gap:24px 10px}.lp-txt strong{font-size:14px}}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -521,16 +534,16 @@ document.getElementById('login-container').innerHTML=`<div class="lp">
 <section class="lp-passos"><div class="lp-in">
 <h2 class="disp">Pedido em <span>3 passos.</span></h2>
 <ol>
-<li><b class="num">01</b><strong>Veja os modelos</strong><p>Foto de frente e de costas, com o preço por peça.</p></li>
+<li><b class="num">01</b><strong>Veja os modelos</strong><p>Foto de frente e de costas de cada modelo.</p></li>
 <li><b class="num">02</b><strong>Monte a grade</strong><p>Quantidades do P ao GG e do G1 ao G4.</p></li>
 <li><b class="num">03</b><strong>Feche o pedido</strong><p>Envie para a fábrica e acompanhe até a entrega.</p></li>
 </ol>
 </div></section>
 <section class="lp-sec"><div class="lp-in">
-<div class="lp-sec-top"><h2 class="disp">Modelos</h2><small id="lp-conta">preço por peça</small></div>
+<div class="lp-sec-top"><h2 class="disp">Modelos <span id="lp-conta" class="lp-qtd"></span></h2><label class="lp-ord">Ordenar por <select id="lp-ord"><option value="ref">Referência</option><option value="nome">Nome (A–Z)</option></select></label></div>
 <div class="lp-grade" id="lp-grade"><p class="lp-vazio">Carregando os modelos…</p></div>
 </div></section>
-<footer class="lp-rod"><div class="lp-in"><b class="num">OUTLINE</b><span>Outline Confecção · preço por peça, sujeito a alteração</span></div></footer>
+<footer class="lp-rod"><div class="lp-in"><b class="num">OUTLINE</b><span>Outline Confecção</span></div></footer>
 </div>`;
 const logo=document.querySelector('.lp-logo');
 ligaLogo(logo);
@@ -539,16 +552,19 @@ if(!('IntersectionObserver' in window))entra();
 else{const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){entra();io.disconnect()}},{threshold:.35});io.observe(logo)}
 // 3 passos: em ciclo enquanto a faixa está na tela (pausa fora dela); em movimento reduzido fica tudo parado e visível
 {const ps=document.querySelector('.lp-passos');if(ps&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){ps.classList.add('anima');const io2=new IntersectionObserver(es=>{ps.classList.toggle('vivo',es.some(x=>x.isIntersecting))},{threshold:.4});io2.observe(ps.querySelector('ol'))}}
-const {data,error}=await sb.from('vitrine').select('ref,nome,preco,preco_g,img_frente,img_costas').order('ref');
+const {data,error}=await sb.from('vitrine').select('ref,nome,img_frente,img_costas').order('ref');
 const g=document.getElementById('lp-grade');
 if(!g)return; // o visitante já clicou em Entrar enquanto carregava
 if(error){console.error(error);g.innerHTML='<p class="lp-vazio">Não consegui carregar os modelos agora. Atualize a página.</p>';return}
 if(!data||!data.length){g.innerHTML='<p class="lp-vazio">Nenhum modelo cadastrado ainda.</p>';return}
-$('#lp-conta').textContent=`${data.length} ${data.length===1?'modelo':'modelos'} · preço por peça`;
-g.innerHTML=data.map((p,i)=>`<article class="lp-card" style="animation-delay:${Math.min(i,12)*50}ms">
+// preço não aparece na vitrine pública: só depois do login
+$('#lp-conta').textContent=`(${data.length})`;
+const desenha=lst=>{g.innerHTML=lst.map((p,i)=>`<article class="lp-card" style="animation-delay:${Math.min(i,12)*50}ms">
 <div class="lp-ft">${p.img_frente?`<img class="frente" src="${imgUrl(p.img_frente)}" alt="${esc(p.nome)}, frente" loading="lazy">`:'<div class="semfoto" style="position:absolute;inset:0"></div>'}${p.img_frente&&p.img_costas?`<img class="verso" src="${imgUrl(p.img_costas)}" alt="" loading="lazy">`:''}</div>
-<div class="lp-txt"><strong class="num">${esc(p.ref)}</strong><span class="nm">${esc(p.nome)}</span><small><span><i>P–GG</i> ${brl(p.preco)}</span><span><i>G1–G4</i> ${brl(p.preco_g)}</span></small></div>
-</article>`).join('');
+<div class="lp-txt"><strong>${esc(p.nome)}</strong><span class="nm">Ref. ${esc(p.ref)}</span></div>
+</article>`).join('')};
+desenha(data);
+$('#lp-ord').addEventListener('change',e=>{const k=e.target.value;desenha([...data].sort((a,b)=>String(a[k]||'').localeCompare(String(b[k]||''),'pt-BR',{numeric:true})))});
 }
 function mostraLogin(msg,perfil='admin',daHist){
 if(!daHist&&document.querySelector('.lp')&&location.hash!=='#entrar')history.pushState({tela:'login',perfil},'','#entrar');
