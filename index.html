@@ -301,6 +301,9 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 @media (hover:hover) and (pointer:fine){tbody tr:hover td{background:var(--bg)}button.pri:hover{filter:brightness(1.06)}button.ghost:hover,button.sm:hover{background:var(--bg)}}
 .lp-hero .lp-acoes{margin-top:clamp(28px,4vw,44px);gap:14px}
 .lp-hero .lp-acoes .lp-bt{min-height:60px;padding:0 34px;font-size:18px;transition:transform 260ms var(--eo),background-color 160ms ease,border-color 160ms ease,color 160ms ease}
+.lp-bar{transition:transform 280ms var(--eo)}.lp-bar.esconde{transform:translateY(-100%)}
+.lp-bar .marca b{font-size:22px;letter-spacing:.02em}
+@media (prefers-reduced-motion:reduce){.lp-bar{transition:none}}
 /* vitrine: logo em quadradinhos (canvas) e título que corre letra por letra */
 .lp-logo{aspect-ratio:547/377;cursor:default}
 .lp-hero h1 .l1{--c:var(--ink);--b:#fff}.lp-hero h1 .l2{--c:#fff;--b:var(--ink)}
@@ -434,6 +437,8 @@ const anda=()=>{if(!ativo&&cv.isConnected){ativo=true;requestAnimationFrame(quad
 const fit=()=>{const d=devicePixelRatio||1,b=cv.getBoundingClientRect();cv.width=Math.max(1,Math.round(b.width*d));cv.height=Math.max(1,Math.round(b.height*d));esc=cv.width/W;if(!ativo)desenha(ultimo)};
 fit();addEventListener('resize',fit,sig);
 cv.entrada=anda;
+// barra do topo: some ao rolar para baixo e volta ao rolar para cima (o Entrar continua à mão)
+{const barra=document.querySelector('.lp-bar');let uy=scrollY;addEventListener('scroll',()=>{const y=scrollY;if(barra){if(y>uy&&y>80)barra.classList.add('esconde');else if(y<uy-4||y<=80)barra.classList.remove('esconde')}uy=y},{passive:true,signal:ac.signal})}
 // título: letras agrupadas por palavra (não quebram no meio); a frase inteira fica para leitor de tela
 if(titulo)titulo.querySelectorAll('.l1,.l2').forEach((ln,li)=>{const txt=ln.textContent;ln.setAttribute('aria-label',txt);ln.textContent='';
  const n=txt.length;let i=0;txt.split(' ').forEach((pal,pi)=>{if(pi)ln.append(' ');const w=document.createElement('span');w.className='pal';w.setAttribute('aria-hidden','true');
@@ -470,7 +475,7 @@ const shell=document.getElementById('app-shell');
 if(shell) shell.style.display='none';
 document.getElementById('login-container').innerHTML=`<div class="lp">
 <header class="lp-bar"><div class="lp-in">
-<div class="marca"><img src="img/outline-logo.png" alt=""><div><b class="num">OUTLINE</b><small class="num">CONFECÇÃO</small></div></div>
+<div class="marca"><b class="num">OUTLINE</b></div>
 <span class="lp-sp"></span>
 <button class="lp-bt claro" type="button" onclick="mostraLogin()">Entrar</button>
 </div></header>
