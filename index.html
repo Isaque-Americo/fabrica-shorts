@@ -415,16 +415,17 @@ function desenha(el){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.h
  if(!calmo&&!corre&&el>FIM-120&&el<1e8){corre=true;titulo&&titulo.classList.add('corre')}
  // ciclo: enche pela pista, fica, esvazia pelo caminho inverso (da ponta do L, anel no sentido contrário até o topo) e volta
  const lp=el<1e8,ec=lp?el%CIC:el;
- const h=-.08+eio(Math.min(1,ec/VOLTA))*1.82,hS=lp&&ec>T2?1.75-eio(cl((ec-T2)/ESV))*1.85:9;let vivo=lp;const fx=(ec-FIM)/820*(W+260)-130;
+ const h=-.08+eio(Math.min(1,ec/VOLTA))*1.82,hS=lp&&ec>T2?1.75-eio(cl((ec-T2)/ESV))*2.1:9;let vivo=lp;const fx=(ec-FIM)/820*(W+260)-130;
  for(const q of Q){const k=Math.min(1,Math.max(0,(h-q.s)/.18)),e=eb(k),sai=cl((q.s-hS)/.18);if(k<=0||sai>=1)continue;
   let tx=0,ty=0;if(dentro){const ddx=q.x-mx,ddy=q.y-my,d=Math.hypot(ddx,ddy);if(d<60){const f=Math.pow(1-d/60,2)*24;tx=ddx/(d||1)*f;ty=ddy/(d||1)*f}}
   q.ox+=(tx-q.ox)*.22;q.oy+=(ty-q.oy)*.22;if(Math.abs(q.ox-tx)>.05||Math.abs(q.oy-ty)>.05)vivo=true;
   const sp=Math.pow(rola,1.5),atras=(1-e)*34+sai*sai*34;
   const x=q.x-q.tx*atras+q.ox+q.dx*sp*260+sp*180,y=q.y-q.ty*atras+q.oy+q.dy*sp*120;
-  if(k<1||sai>0||sp>.05){cx.globalAlpha=.3;cx.fillStyle='#ffffff';const len=(1-k)*40+sai*40+sp*90,ux=k<1||sai>0?q.tx:1,uy=k<1||sai>0?q.ty:0;
+  if((k<1||sp>.05)&&sai<=0){cx.globalAlpha=.3;cx.fillStyle='#ffffff';const len=(1-k)*40+sp*90,ux=k<1?q.tx:1,uy=k<1?q.ty:0;
    cx.save();cx.translate(x,y);cx.rotate(Math.atan2(uy,ux));cx.fillRect(-len,-TAM*.22,len,TAM*.44);cx.restore()}
   const flash=lp&&ec>FIM&&ec<FIM+1000&&Math.abs(x-fx-(H-y)*.45)<16;
-  cx.globalAlpha=1;cx.fillStyle=(flash||k<.45||sai>.55)?'#ffffff':'#0e0e0f';cx.fillRect(x-TAM/2,y-TAM/2,TAM,TAM)}
+  // na saída o quadradinho fica preto e vai sumindo, sem rastro, para não sobrar resto branco no fim
+  cx.globalAlpha=1-sai;cx.fillStyle=(flash||k<.45)?'#ffffff':'#0e0e0f';cx.fillRect(x-TAM/2,y-TAM/2,TAM,TAM)}
  return vivo}
 let visivel=true;new IntersectionObserver(es=>{visivel=es.some(x=>x.isIntersecting);if(visivel&&t0!==null)anda()}).observe(cv);
 function quadro(ts){if(!cv.isConnected||!visivel){ativo=false;return}if(t0===null)t0=ts;ultimo=calmo?1e9:ts-t0;
