@@ -294,13 +294,6 @@ header{min-height:64px}
 tbody tr{transition:background-color 160ms ease}
 button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,border-color 160ms ease,filter 160ms ease}
 @media (hover:hover) and (pointer:fine){tbody tr:hover td{background:var(--bg)}button.pri:hover{filter:brightness(1.06)}button.ghost:hover,button.sm:hover{background:var(--bg)}}
-dialog[open]{animation:tela-dlg 220ms var(--eo) both}
-dialog::backdrop{animation:tela-fundo 220ms ease both}
-.menu:not([hidden]){animation:tela-menu 160ms var(--eo) both;transform-origin:top left}
-@keyframes tela-dlg{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
-@keyframes tela-fundo{from{opacity:0}to{opacity:1}}
-@keyframes tela-menu{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){dialog[open],dialog::backdrop,.menu:not([hidden]){animation:none}}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
