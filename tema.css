@@ -77,10 +77,3 @@ dialog::backdrop{animation:tema-fundo 220ms ease both}
 :where(header h1){font-family:var(--font-disp);font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1}
 
 @media (prefers-reduced-motion:reduce){dialog[open],dialog::backdrop,.menu:not([hidden]){animation:none}}
-
-/* Mesa limpa: números alinhados em tabelas e valores; o laranja fica para o que pede ação */
-:where(td.n,th.n,.num-tab,.tabular){font-variant-numeric:tabular-nums}
-:where(table td,table th){font-feature-settings:"tnum" 1}
-
-/* raio e espaçamento unificados nos cartões e janelas */
-:root{--raio-cartao:10px;--raio-janela:12px;--espaco:16px}
