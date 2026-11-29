@@ -199,11 +199,13 @@ table.gr{min-width:0}.gr td{padding:4px 6px}.gr th{padding:6px}
 }
 /* topo + abertura em laranja */
 .lp-topo{background:var(--laranja);color:var(--ink);overflow:clip}
-.lp-bar{display:flex;align-items:center;gap:14px;padding:18px 0;background:none;border:0;box-shadow:none;color:var(--ink)}
+/* barra do topo em preto, presa no alto enquanto a página rola */
+.lp-bar{position:sticky;top:0;z-index:20;padding:0;background:var(--ink);border:0;box-shadow:none;color:#fff}
+.lp-bar .lp-in{display:flex;align-items:center;gap:14px;min-height:68px}
 .lp-bar .marca>div,.lg-marca .marca>div{display:block}
-.lp-bar .marca img{width:30px;filter:brightness(0)}
-.lp-bar .marca b{display:block;font-size:19px;line-height:1;color:var(--ink)}
-.lp-bar .marca small{display:block;font-size:10px;letter-spacing:.18em;color:rgba(14,14,15,.7)}
+.lp-bar .marca img{width:30px;filter:brightness(0) invert(1)}
+.lp-bar .marca b{display:block;font-size:19px;line-height:1;color:#fff}
+.lp-bar .marca small{display:block;font-size:10px;letter-spacing:.18em;color:#a1a1aa}
 .lp-sp{flex:1}
 .lp-hero{padding:clamp(28px,6vw,80px) 0 clamp(40px,6vw,88px)}
 .lp-hero h1{margin:0;font-size:clamp(52px,6.6vw,108px)}
@@ -393,12 +395,12 @@ $('#auth-actions').style.display='none';
 const shell=document.getElementById('app-shell');
 if(shell) shell.style.display='none';
 document.getElementById('login-container').innerHTML=`<div class="lp">
-<div class="lp-topo"><div class="lp-in">
-<header class="lp-bar">
+<header class="lp-bar"><div class="lp-in">
 <div class="marca"><img src="img/outline-logo.png" alt=""><div><b class="num">OUTLINE</b><small class="num">CONFECÇÃO</small></div></div>
 <span class="lp-sp"></span>
-<button class="lp-bt" type="button" onclick="mostraLogin()">Entrar</button>
-</header>
+<button class="lp-bt claro" type="button" onclick="mostraLogin()">Entrar</button>
+</div></header>
+<div class="lp-topo"><div class="lp-in">
 <section class="lp-hero">
 <div class="lp-hero-pe">
 <div><h1 class="disp"><span>Do molde ao corte.</span><span class="lp-l2">Shorts feitos para vender.</span></h1>
