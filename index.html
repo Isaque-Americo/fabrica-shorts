@@ -223,7 +223,6 @@ table.gr{min-width:0}.gr td{padding:4px 6px}.gr th{padding:6px}
 .lp-logo .vr{fill:none;stroke:#fff;stroke-width:420;stroke-dasharray:0 100}
 .lp-logo.vivo .vr{animation:lp-enrola 1500ms var(--eio) forwards}
 @keyframes lp-enrola{to{stroke-dasharray:100 0}}
-.lp-legenda{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:rgba(14,14,15,.7)}
 /* faixa preta: como funciona */
 .lp-passos{background:var(--ink);color:#fff;padding:clamp(48px,8vw,96px) 0}
 .lp-passos h2{margin:0;font-size:clamp(40px,7vw,96px);color:#fff}
@@ -263,7 +262,6 @@ table.gr{min-width:0}.gr td{padding:4px 6px}.gr th{padding:6px}
 .lp-hero-pe{grid-template-columns:1fr}
 .lp-passos ol{grid-template-columns:1fr}
 .lp-acoes .lp-bt{flex:1 1 220px}
-.lp-legenda span+span{display:none}
 .lp-fig{max-width:420px;margin:0}
 }
 @media (max-width:560px){.lp-grade{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-txt{padding:10px 12px 12px}.lp-txt strong{font-size:22px}.lp-txt small{font-size:12px}}
@@ -406,7 +404,7 @@ document.getElementById('login-container').innerHTML=`<div class="lp">
 <div><h1 class="disp"><span>Do molde ao corte.</span><span class="lp-l2">Shorts feitos para vender.</span></h1>
 <p>Lojista e representante entram, veem a grade de tamanhos e fecham o pedido na mesma tela.</p>
 <div class="lp-acoes"><button class="lp-bt" type="button" onclick="mostraLogin('','lojista')">Entrar como lojista</button><button class="lp-bt ghost2" type="button" onclick="mostraLogin('','representante')">Entrar como representante</button></div></div>
-<figure class="lp-fig">${logoSVG()}<figcaption class="lp-legenda"><span>Outline Confecção</span><span>Molde · Enfesto · Corte</span></figcaption></figure>
+<div class="lp-fig">${logoSVG()}</div>
 </div>
 </section>
 </div></div>
