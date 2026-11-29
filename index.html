@@ -307,7 +307,7 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .lp-hero h1 .pal{display:inline-block;white-space:nowrap}
 .lp-hero h1 .lt{display:inline-block;color:var(--c)}
 .lp-hero h1 .li{display:inline-block;will-change:transform}
-.lp-hero h1.corre .lt{animation:lp-letra 560ms var(--eo) both;animation-delay:var(--d)}
+.lp-hero h1.corre .lt{animation:lp-letra 820ms var(--eo) both;animation-delay:var(--d)}
 @keyframes lp-letra{0%{transform:none;color:var(--c);text-shadow:none}28%{transform:translateX(-10px) skewX(-14deg);color:var(--b);text-shadow:8px 0 0 color-mix(in srgb,var(--b) 45%,transparent),18px 0 0 color-mix(in srgb,var(--b) 20%,transparent)}62%{transform:translateX(2px) skewX(3deg);color:var(--c);text-shadow:none}100%{transform:none;color:var(--c)}}
 @media (prefers-reduced-motion:reduce){.lp-hero h1.corre .lt{animation:none}}
 </style>
@@ -408,12 +408,12 @@ for(let y=CEL/2;y<H;y+=CEL)for(let x=CEL/2;x<W;x+=CEL)if(tt.isPointInPath(forma,
  Q.push({x,y,s,tx,ty,dx:(rnd()-.5)*2,dy:(rnd()-.5)*2,ox:0,oy:0})}
 const titulo=document.querySelector('.lp-hero h1');
 const eb=k=>{const c=1.35,u=k-1;return 1+(c+1)*u*u*u+c*u*u},eio=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
-const VOLTA=1500,FIM=2000;
+const VOLTA=2600,FIM=3300;
 let esc=1,t0=null,ultimo=-1,mx=0,my=0,dentro=0,rola=0,ativo=false,corre=false;
 function desenha(el){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);if(el<0)return false;cx.setTransform(esc,0,0,esc,0,0);
  if(!calmo&&!corre&&el>FIM-120&&el<1e8){corre=true;titulo&&titulo.classList.add('corre')}
- const h=-.08+eio(Math.min(1,el/VOLTA))*1.82;let vivo=el<FIM+700;const fx=(el-FIM)/520*(W+260)-130;
- for(const q of Q){const k=Math.min(1,Math.max(0,(h-q.s)/.14)),e=eb(k);if(k<1)vivo=true;if(k<=0)continue;
+ const h=-.08+eio(Math.min(1,el/VOLTA))*1.82;let vivo=el<FIM+1000;const fx=(el-FIM)/820*(W+260)-130;
+ for(const q of Q){const k=Math.min(1,Math.max(0,(h-q.s)/.18)),e=eb(k);if(k<1)vivo=true;if(k<=0)continue;
   let tx=0,ty=0;if(dentro){const ddx=q.x-mx,ddy=q.y-my,d=Math.hypot(ddx,ddy);if(d<60){const f=Math.pow(1-d/60,2)*24;tx=ddx/(d||1)*f;ty=ddy/(d||1)*f}}
   q.ox+=(tx-q.ox)*.22;q.oy+=(ty-q.oy)*.22;if(Math.abs(q.ox-tx)>.05||Math.abs(q.oy-ty)>.05)vivo=true;
   const sp=Math.pow(rola,1.5),atras=(1-e)*34;
@@ -432,7 +432,7 @@ cv.entrada=anda;
 // título: letras agrupadas por palavra (não quebram no meio); a frase inteira fica para leitor de tela
 if(titulo)titulo.querySelectorAll('.l1,.l2').forEach((ln,li)=>{const txt=ln.textContent;ln.setAttribute('aria-label',txt);ln.textContent='';
  const n=txt.length;let i=0;txt.split(' ').forEach((pal,pi)=>{if(pi)ln.append(' ');const w=document.createElement('span');w.className='pal';w.setAttribute('aria-hidden','true');
-  [...pal].forEach(ch=>{const s=document.createElement('span');s.className='lt';s.style.setProperty('--d',((n-1-i)*18+li*70)+'ms');const c=document.createElement('span');c.className='li';c.textContent=ch;s.append(c);w.append(s);i++});i++;ln.append(w)})});
+  [...pal].forEach(ch=>{const s=document.createElement('span');s.className='lt';s.style.setProperty('--d',((n-1-i)*28+li*110)+'ms');const c=document.createElement('span');c.className='li';c.textContent=ch;s.append(c);w.append(s);i++});i++;ln.append(w)})});
 if(calmo)return;
 cv.addEventListener('click',()=>{t0=null;corre=false;titulo&&titulo.classList.remove('corre');anda()},sig);
 const topo=cv.closest('.lp-topo');
