@@ -299,6 +299,8 @@ header{min-height:64px}
 tbody tr{transition:background-color 160ms ease}
 button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,border-color 160ms ease,filter 160ms ease}
 @media (hover:hover) and (pointer:fine){tbody tr:hover td{background:var(--bg)}button.pri:hover{filter:brightness(1.06)}button.ghost:hover,button.sm:hover{background:var(--bg)}}
+.lp-hero .lp-acoes{margin-top:clamp(28px,4vw,44px);gap:14px}
+.lp-hero .lp-acoes .lp-bt{min-height:60px;padding:0 34px;font-size:18px;transition:transform 260ms var(--eo),background-color 160ms ease,border-color 160ms ease,color 160ms ease}
 /* vitrine: logo em quadradinhos (canvas) e título que corre letra por letra */
 .lp-logo{aspect-ratio:547/377;cursor:default}
 .lp-hero h1 .l1{--c:var(--ink);--b:#fff}.lp-hero h1 .l2{--c:#fff;--b:var(--ink)}
@@ -438,6 +440,8 @@ addEventListener('scroll',()=>{if(!topo)return;const b=topo.getBoundingClientRec
 if(!mouse)return;
 cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const b=cv.getBoundingClientRect();mx=(e.clientX-b.left)/b.width*W;my=(e.clientY-b.top)/b.height*H;dentro=1;anda()},sig);
 cv.addEventListener('pointerleave',()=>{dentro=0;anda()},sig);
+// botões magnéticos: perto do cursor o botão é puxado na direção dele (até ~25% da distância) e volta ao sair
+document.querySelectorAll('.lp-hero .lp-acoes .lp-bt').forEach(bt=>{const z=bt.parentElement;z.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=bt.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);bt.style.transform=Math.hypot(dx,dy)<160?`translate(${(dx*.25).toFixed(1)}px,${(dy*.35).toFixed(1)}px)`:''},sig);z.addEventListener('pointerleave',()=>{bt.style.transform=''},sig)});
 // letras: o mouse passa "ventando"; perto dele as letras inclinam e deslizam no sentido do movimento e voltam com mola
 const L=titulo?[...titulo.querySelectorAll('.li')].map(el=>({el,cx:0,cy:0,s:0,v:0,t:0,x:0,vx:0,tx:0})):[];
 let lx=null,lt=0,raf=0,medido=false;
@@ -469,7 +473,6 @@ document.getElementById('login-container').innerHTML=`<div class="lp">
 <section class="lp-hero">
 <div class="lp-hero-pe">
 <div><h1 class="disp"><span class="l1">Do molde ao corte.</span><span class="lp-l2 l2">Shorts feitos para vender.</span></h1>
-<p>Lojista e representante entram, veem a grade de tamanhos e fecham o pedido na mesma tela.</p>
 <div class="lp-acoes"><button class="lp-bt" type="button" onclick="mostraLogin('','lojista')">Entrar como lojista</button><button class="lp-bt ghost2" type="button" onclick="mostraLogin('','representante')">Entrar como representante</button></div></div>
 <div class="lp-fig">${logoSVG()}</div>
 </div>
