@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0e0e0f">
 <title>Outline · Gestão</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
@@ -325,6 +327,16 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .lp-hero h1.corre .lt{animation:lp-letra 820ms var(--eo) both;animation-delay:var(--d)}
 @keyframes lp-letra{0%{transform:none;color:var(--c);text-shadow:none}28%{transform:translateX(-10px) skewX(-14deg);color:var(--b);text-shadow:8px 0 0 color-mix(in srgb,var(--b) 45%,transparent),18px 0 0 color-mix(in srgb,var(--b) 20%,transparent)}62%{transform:translateX(2px) skewX(3deg);color:var(--c);text-shadow:none}100%{transform:none;color:var(--c)}}
 @media (prefers-reduced-motion:reduce){.lp-hero h1.corre .lt{animation:none}}
+/* celular: logo em cima, menor e centrado; título e botões cabem na primeira tela */
+@media (max-width:760px){
+.lp-hero{padding:18px 0 36px}
+.lp-hero-pe{display:flex;flex-direction:column;gap:18px}
+.lp-hero .lp-fig{order:-1;width:78%;max-width:320px;margin:0 auto}
+.lp-hero h1{font-size:clamp(36px,10.5vw,50px)}
+.lp-hero .lp-acoes{margin-top:22px;gap:10px}
+.lp-hero .lp-acoes .lp-bt{flex:1 1 100%;min-height:52px;padding:0 18px;font-size:16px}
+.lp-bar .lp-in{min-height:56px}
+}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
