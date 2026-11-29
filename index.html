@@ -305,12 +305,17 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .lp-bar .marca b{font-size:22px;letter-spacing:.02em}
 @media (prefers-reduced-motion:reduce){.lp-bar{transition:none}}
 .lp-passos ol{position:relative}
-.lp-passos.anima ol::after{content:"";position:absolute;left:0;top:-1px;height:3px;width:100%;background:var(--laranja);transform:scaleX(0);transform-origin:left;transition:transform 1400ms var(--eio)}
-.lp-passos.anima li>*{opacity:0;transform:translateY(14px);transition:opacity 500ms var(--eo),transform 600ms var(--eo)}
-.lp-passos.vivo ol::after{transform:scaleX(1)}
-.lp-passos.vivo li>*{opacity:1;transform:none}
-.lp-passos.vivo li:nth-child(1)>*{transition-delay:120ms}.lp-passos.vivo li:nth-child(2)>*{transition-delay:560ms}.lp-passos.vivo li:nth-child(3)>*{transition-delay:1000ms}
-.lp-passos.vivo li>p{transition-delay:inherit}
+/* 3 passos em ciclo: a linha laranja corre pelo topo; os textos de cada passo aparecem quando ela chega e, no fim, tudo some e recomeça. Os números ficam sempre. */
+.lp-passos.anima ol::after{content:"";position:absolute;left:0;top:-1px;height:3px;width:100%;background:var(--laranja);transform:scaleX(0);transform-origin:left;animation:lp-linha 7s linear infinite;animation-play-state:paused}
+.lp-passos.anima li>strong,.lp-passos.anima li>p{opacity:0;animation:7s var(--eo) infinite;animation-play-state:paused}
+.lp-passos.anima li:nth-child(1)>strong,.lp-passos.anima li:nth-child(1)>p{animation-name:lp-passo1}
+.lp-passos.anima li:nth-child(2)>strong,.lp-passos.anima li:nth-child(2)>p{animation-name:lp-passo2}
+.lp-passos.anima li:nth-child(3)>strong,.lp-passos.anima li:nth-child(3)>p{animation-name:lp-passo3}
+.lp-passos.vivo ol::after,.lp-passos.vivo li>strong,.lp-passos.vivo li>p{animation-play-state:running}
+@keyframes lp-linha{0%{transform:scaleX(0);opacity:1}50%{transform:scaleX(1);opacity:1}86%{transform:scaleX(1);opacity:1}94%{transform:scaleX(1);opacity:0}100%{transform:scaleX(0);opacity:0}}
+@keyframes lp-passo1{0%,3%{opacity:0;transform:translateY(10px)}10%,86%{opacity:1;transform:none}94%,100%{opacity:0;transform:none}}
+@keyframes lp-passo2{0%,19%{opacity:0;transform:translateY(10px)}26%,86%{opacity:1;transform:none}94%,100%{opacity:0;transform:none}}
+@keyframes lp-passo3{0%,36%{opacity:0;transform:translateY(10px)}43%,86%{opacity:1;transform:none}94%,100%{opacity:0;transform:none}}
 /* vitrine: logo em quadradinhos (canvas) e título que corre letra por letra */
 .lp-logo{aspect-ratio:547/377;cursor:default}
 .lp-hero h1 .l1{--c:var(--ink);--b:#fff}.lp-hero h1 .l2{--c:#fff;--b:var(--ink)}
@@ -514,8 +519,8 @@ ligaLogo(logo);
 const entra=()=>{logo.entrada&&logo.entrada()};
 if(!('IntersectionObserver' in window))entra();
 else{const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){entra();io.disconnect()}},{threshold:.35});io.observe(logo)}
-// 3 passos: ao aparecer na tela, uma linha laranja corre pelo topo e cada passo entra quando ela chega nele (uma vez só)
-{const ps=document.querySelector('.lp-passos');if(ps&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){ps.classList.add('anima');const io2=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){ps.classList.add('vivo');io2.disconnect()}},{threshold:.4});io2.observe(ps.querySelector('ol'))}}
+// 3 passos: em ciclo enquanto a faixa está na tela (pausa fora dela); em movimento reduzido fica tudo parado e visível
+{const ps=document.querySelector('.lp-passos');if(ps&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){ps.classList.add('anima');const io2=new IntersectionObserver(es=>{ps.classList.toggle('vivo',es.some(x=>x.isIntersecting))},{threshold:.4});io2.observe(ps.querySelector('ol'))}}
 const {data,error}=await sb.from('vitrine').select('ref,nome,preco,preco_g,img_frente,img_costas').order('ref');
 const g=document.getElementById('lp-grade');
 if(!g)return; // o visitante já clicou em Entrar enquanto carregava
