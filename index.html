@@ -183,26 +183,61 @@ table.gr{min-width:0}.gr td{padding:4px 6px}.gr th{padding:6px}
 .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
 .login-account-list{max-height:180px;overflow-y:auto}
 .login-account-selected{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
-/* vitrine pública: a primeira tela de quem ainda não entrou */
-.lp{--eo:cubic-bezier(.23,1,.32,1);min-height:100vh;display:flex;flex-direction:column}
-.lp-bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--bd)}
-.lp-bar .marca img{width:32px;filter:none}
-.lp-bar .marca b{display:block;font-size:17px;line-height:1;color:var(--hd)}
-.lp-bar .marca small{display:block;font-size:10px;letter-spacing:.16em;color:var(--mut)}
+/* vitrine pública: a primeira tela de quem ainda não entrou.
+   Faixas de cor fixa (laranja, preto) que não mudam com o tema; a grade de modelos segue o tema. */
+.lp{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.lp-in{max-width:1240px;width:100%;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+.lp-bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:2px solid var(--ink);border-radius:999px;padding:0 22px;background:var(--ink);color:#fff;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.lp-bt.ghost2{background:transparent;color:var(--ink)}
+.lp-bt:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.lp-bt.claro{background:var(--laranja);border-color:var(--laranja);color:var(--ink)}
+.lp-bt.claro:focus-visible{outline-color:var(--laranja)}
+@media (hover:hover) and (pointer:fine){
+.lp-bt:hover{background:#26262a;border-color:#26262a}
+.lp-bt.ghost2:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.lp-bt.claro:hover{background:#fb923c;border-color:#fb923c}
+}
+/* topo + abertura em laranja */
+.lp-topo{background:var(--laranja);color:var(--ink);overflow:clip}
+.lp-bar{display:flex;align-items:center;gap:14px;padding:18px 0;background:none;border:0;box-shadow:none;color:var(--ink)}
+.lp-bar .marca>div,.lg-marca .marca>div{display:block}
+.lp-bar .marca img{width:30px;filter:brightness(0)}
+.lp-bar .marca b{display:block;font-size:19px;line-height:1;color:var(--ink)}
+.lp-bar .marca small{display:block;font-size:10px;letter-spacing:.18em;color:rgba(14,14,15,.7)}
 .lp-sp{flex:1}
-.lp-bt{border:1px solid var(--ac);border-radius:9px;padding:9px 18px;background:var(--ac);color:#fff;font:inherit;font-weight:600;cursor:pointer;transition:transform 160ms var(--eo),background-color 160ms ease,border-color 160ms ease}
-.lp-bt:active{transform:scale(.97)}
-.lp-bt:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
-.lp-bt.ghost2{background:transparent;color:var(--tx);border-color:var(--bd)}
-.lp-bt.ghost2:hover{border-color:var(--ac)}
-.lp-hero{max-width:1120px;width:100%;margin:0 auto;padding:76px 24px 44px}
-.lp-hero h1{margin:0;max-width:15ch;font-size:clamp(34px,6.2vw,62px);line-height:1.03;letter-spacing:-.025em;color:var(--hd)}
-.lp-hero p{margin:16px 0 0;max-width:44ch;font-size:17px;color:var(--mut)}
-.lp-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
-.lp-sec{max-width:1120px;width:100%;margin:0 auto;padding:0 24px 80px}
-.lp-sec h2{margin:0 0 16px;font-size:13px;font-weight:600;color:var(--mut)}
-.lp-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:18px}
-.lp-card{border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:var(--card);opacity:0;animation:lp-sobe 320ms var(--eo) forwards;transition:border-color 180ms ease}
+.lp-hero{padding:clamp(40px,8vw,96px) 0 clamp(36px,6vw,72px)}
+.lp-hero h1{margin:0;font-size:clamp(52px,8.4vw,128px)}
+.lp-hero h1 span{display:block}
+.lp-hero h1 .lp-l2{color:#fff}
+.lp-hero-pe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(24px,5vw,72px);align-items:end;margin-top:clamp(28px,5vw,56px)}
+.lp-hero p{margin:0;max-width:40ch;font-size:17px;line-height:1.5;color:rgba(14,14,15,.82)}
+.lp-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+/* o risco: peças do short se encaixando no tecido, como no enfesto da fábrica */
+.lp-risco{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
+.lp-risco .tec{fill:none;stroke:rgba(14,14,15,.55);stroke-width:1.5;stroke-dasharray:6 6}
+/* as peças só partem quando o risco aparece na tela (classe .vivo); antes disso ficam escondidas */
+.lp-risco .pc{transform-box:fill-box;transform-origin:center;opacity:0}
+.lp-risco.vivo .pc{animation:lp-encaixa 1100ms var(--eio) both}
+.lp-risco .pc>*{fill:var(--ink)}
+.lp-risco .pc.pq>*{fill:#fff}
+@keyframes lp-encaixa{from{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}35%{opacity:1}to{opacity:1;transform:none}}
+.lp-legenda{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:rgba(14,14,15,.7)}
+/* faixa preta: como funciona */
+.lp-passos{background:var(--ink);color:#fff;padding:clamp(48px,8vw,96px) 0}
+.lp-passos h2{margin:0;font-size:clamp(40px,7vw,96px);color:#fff}
+.lp-passos h2 span{color:var(--laranja)}
+.lp-passos ol{list-style:none;margin:clamp(32px,5vw,56px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#2e2e33;border:1px solid #2e2e33}
+.lp-passos li{background:var(--ink);padding:24px 22px 28px}
+.lp-passos li b{display:block;font-size:44px;line-height:1;color:var(--laranja)}
+.lp-passos li strong{display:block;margin-top:18px;font-size:18px}
+.lp-passos li p{margin:6px 0 0;color:#a1a1aa;font-size:15px}
+/* modelos */
+.lp-sec{padding:clamp(48px,8vw,96px) 0}
+.lp-sec-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.lp-sec h2{margin:0;font-size:clamp(40px,7vw,96px);color:var(--hd)}
+.lp-sec-top small{color:var(--mut);font-size:14px}
+.lp-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:clamp(12px,2vw,20px)}
+.lp-card{border:1px solid var(--bd);border-radius:var(--r-lg);overflow:hidden;background:var(--card);opacity:0;animation:lp-sobe 320ms var(--eo) forwards;transition:border-color 180ms ease}
 @keyframes lp-sobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .lp-ft{position:relative;aspect-ratio:3/4;background:var(--bg)}
 .lp-ft img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity 260ms var(--eo),filter 260ms var(--eo)}
@@ -213,13 +248,42 @@ table.gr{min-width:0}.gr td{padding:4px 6px}.gr th{padding:6px}
 .lp-card:hover .lp-ft .frente{opacity:0;filter:blur(5px)}
 .lp-card:hover .lp-ft .verso{opacity:1;filter:blur(0)}
 }
-.lp-txt{padding:12px 14px}
-.lp-txt strong{font-size:16px;color:var(--hd)}
-.lp-txt span{color:var(--mut)}
-.lp-txt small{display:block;margin-top:6px;color:var(--tx);font-variant-numeric:tabular-nums}
+.lp-txt{padding:14px 16px 16px}
+.lp-txt strong{display:block;font-size:26px;line-height:1;color:var(--hd)}
+.lp-txt .nm{display:block;margin-top:4px;color:var(--mut)}
+.lp-txt small{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--bd);color:var(--tx);font-variant-numeric:tabular-nums}
+.lp-txt small i{font-style:normal;color:var(--mut)}
 .lp-vazio{grid-column:1/-1;margin:0;color:var(--mut)}
-.lp-rod{margin-top:auto;padding:20px 24px;border-top:1px solid var(--bd);color:var(--mut);font-size:13px}
-@media (prefers-reduced-motion:reduce){.lp-card{animation:none;opacity:1}.lp-ft img{transition:opacity 120ms linear}}
+.lp-rod{margin-top:auto;background:var(--ink);color:#a1a1aa;font-size:13px}
+.lp-rod .lp-in{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-top:28px;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+.lp-rod b{font-size:22px;color:#fff}
+@media (max-width:760px){
+.lp-hero-pe{grid-template-columns:1fr}
+.lp-passos ol{grid-template-columns:1fr}
+.lp-acoes .lp-bt{flex:1 1 220px}
+.lp-legenda span+span{display:none}
+}
+@media (max-width:560px){.lp-grade{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-txt{padding:10px 12px 12px}.lp-txt strong{font-size:22px}.lp-txt small{font-size:12px}}
+/* login: marca grande em preto ao lado do formulário */
+.lg{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:var(--bg)}
+.lg-marca{background:var(--ink);color:#fff;padding:clamp(24px,5vw,56px);display:flex;flex-direction:column;gap:24px}
+.lg-marca .marca img{width:30px}
+.lg-marca h1{margin:auto 0 0;font-size:clamp(48px,7vw,112px);color:#fff}
+.lg-marca h1 span{display:block;color:var(--laranja)}
+.lg-marca p{margin:0;max-width:36ch;color:#a1a1aa;font-size:15px}
+.lg-marca .lp-bt{align-self:flex-start}
+.lg-form{display:flex;align-items:center;justify-content:center;padding:clamp(16px,4vw,48px)}
+.lg-form form{width:100%;max-width:420px;padding:28px;border-radius:var(--r-lg)}
+.lg-form h2{margin:0 0 18px;font-size:40px;color:var(--hd)}
+@media (max-width:760px){
+.lg{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+.lg-marca{gap:14px;padding:20px 16px 24px}
+.lg-marca h1{margin-top:12px;font-size:clamp(44px,13vw,64px)}
+.lg-marca p{display:none}
+.lg-form{align-items:flex-start;padding:16px}
+.lg-form form{padding:20px 16px}
+}
+@media (prefers-reduced-motion:reduce){.lp-card{animation:none;opacity:1}.lp-ft img{transition:opacity 120ms linear}.lp-risco .pc{animation:none;opacity:1}}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -295,36 +359,67 @@ if(saindo)return;saindo=true;
 try{document.querySelectorAll('dialog[open]').forEach(d=>d.close())}catch(e){}
 mostraLogin('Sua sessão expirou. Entre novamente.');
 }
+// risco decorativo da vitrine: as peças de um short (frentes, costas, cós e bolsos) chegam soltas e se encaixam no tecido.
+// Posições de partida vêm de um sorteio com semente fixa, então a animação é sempre a mesma.
+function riscoSVG(){
+let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+const lado=()=>rnd()<.5?-1:1;
+const sorteio=()=>`--dx:${Math.round(lado()*(160+rnd()*260))}px;--dy:${Math.round(lado()*(80+rnd()*180))}px;--r:${Math.round(lado()*(20+rnd()*70))}deg`;
+const FRENTE='M0 0H54L60 70Q62 92 68 100L66 190H4L0 80Z',COSTAS='M0 0H58L64 76Q66 96 68 104L64 190H0Z',BOLSO='M0 0H52V22Q52 36 38 36H14Q0 36 0 22Z';
+const pc=(forma,atraso,pq)=>`<g class="pc${pq?' pq':''}" style="${sorteio()};animation-delay:${atraso}ms">${forma}</g>`;
+let h='';
+for(let i=0;i<10;i++)h+=pc(`<path d="${i%4<2?FRENTE:COSTAS}" transform="translate(${6+i*71} 8)${i%2?' rotate(180 34 95)':''}"/>`,i*55);
+for(let i=0;i<8;i++)h+=pc(`<rect x="${6+(i%4)*178}" y="${206+Math.floor(i/4)*24}" width="170" height="20" rx="2"/>`,420+i*30,true);
+for(let i=0;i<12;i++)h+=pc(`<path d="${BOLSO}" transform="translate(${6+i*59} 256)"/>`,560+i*25,true);
+return `<svg class="lp-risco" viewBox="0 0 720 300" aria-hidden="true" focusable="false"><rect class="tec" x="1" y="1" width="718" height="298" rx="4"/>${h}</svg>`;
+}
 // vitrine pública: lê a vista "vitrine" (só ref, nome, preço e fotos). Custo, estoque e margem seguem trancados em docs.
 async function mostraVitrine(){
 $('#auth-actions').style.display='none';
 const shell=document.getElementById('app-shell');
 if(shell) shell.style.display='none';
 document.getElementById('login-container').innerHTML=`<div class="lp">
+<div class="lp-topo"><div class="lp-in">
 <header class="lp-bar">
 <div class="marca"><img src="img/outline-logo.png" alt=""><div><b class="num">OUTLINE</b><small class="num">CONFECÇÃO</small></div></div>
 <span class="lp-sp"></span>
 <button class="lp-bt" type="button" onclick="mostraLogin()">Entrar</button>
 </header>
 <section class="lp-hero">
-<h1>Short direto da fábrica.</h1>
-<p>Lojista e representante entram, veem a grade de tamanhos e fecham o pedido na mesma tela.</p>
-<div class="lp-acoes"><button class="lp-bt" type="button" onclick="mostraLogin('','lojista')">Entrar como lojista</button><button class="lp-bt ghost2" type="button" onclick="mostraLogin('','representante')">Entrar como representante</button></div>
+<h1 class="disp"><span>Do molde ao corte.</span><span class="lp-l2">Shorts feitos para vender.</span></h1>
+<div class="lp-hero-pe">
+<div><p>Lojista e representante entram, veem a grade de tamanhos e fecham o pedido na mesma tela.</p>
+<div class="lp-acoes"><button class="lp-bt" type="button" onclick="mostraLogin('','lojista')">Entrar como lojista</button><button class="lp-bt ghost2" type="button" onclick="mostraLogin('','representante')">Entrar como representante</button></div></div>
+<figure style="margin:0">${riscoSVG()}<figcaption class="lp-legenda"><span>O encaixe que corta cada short</span><span>Molde · Enfesto · Corte</span></figcaption></figure>
+</div>
 </section>
-<section class="lp-sec">
-<h2>Modelos</h2>
+</div></div>
+<section class="lp-passos"><div class="lp-in">
+<h2 class="disp">Pedido em <span>3 passos.</span></h2>
+<ol>
+<li><b class="num">01</b><strong>Veja os modelos</strong><p>Foto de frente e de costas, com o preço por peça.</p></li>
+<li><b class="num">02</b><strong>Monte a grade</strong><p>Quantidades do P ao GG e do G1 ao G4.</p></li>
+<li><b class="num">03</b><strong>Feche o pedido</strong><p>Tudo na mesma tela, direto com a fábrica.</p></li>
+</ol>
+</div></section>
+<section class="lp-sec"><div class="lp-in">
+<div class="lp-sec-top"><h2 class="disp">Modelos</h2><small id="lp-conta">preço por peça</small></div>
 <div class="lp-grade" id="lp-grade"><p class="lp-vazio">Carregando os modelos…</p></div>
-</section>
-<footer class="lp-rod">Outline Confecção · preço por peça, sujeito a alteração</footer>
+</div></section>
+<footer class="lp-rod"><div class="lp-in"><b class="num">OUTLINE</b><span>Outline Confecção · preço por peça, sujeito a alteração</span></div></footer>
 </div>`;
+const risco=document.querySelector('.lp-risco');
+if(!('IntersectionObserver' in window))risco.classList.add('vivo');
+else{const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){risco.classList.add('vivo');io.disconnect()}},{threshold:.35});io.observe(risco)}
 const {data,error}=await sb.from('vitrine').select('ref,nome,preco,preco_g,img_frente,img_costas').order('ref');
 const g=document.getElementById('lp-grade');
 if(!g)return; // o visitante já clicou em Entrar enquanto carregava
 if(error){console.error(error);g.innerHTML='<p class="lp-vazio">Não consegui carregar os modelos agora. Atualize a página.</p>';return}
 if(!data||!data.length){g.innerHTML='<p class="lp-vazio">Nenhum modelo cadastrado ainda.</p>';return}
-g.innerHTML=data.map((p,i)=>`<article class="lp-card" style="animation-delay:${i*50}ms">
+$('#lp-conta').textContent=`${data.length} ${data.length===1?'modelo':'modelos'} · preço por peça`;
+g.innerHTML=data.map((p,i)=>`<article class="lp-card" style="animation-delay:${Math.min(i,12)*50}ms">
 <div class="lp-ft">${p.img_frente?`<img class="frente" src="${imgUrl(p.img_frente)}" alt="${esc(p.nome)}, frente" loading="lazy">`:'<div class="semfoto" style="position:absolute;inset:0"></div>'}${p.img_frente&&p.img_costas?`<img class="verso" src="${imgUrl(p.img_costas)}" alt="" loading="lazy">`:''}</div>
-<div class="lp-txt"><strong class="num">${esc(p.ref)}</strong> <span>${esc(p.nome)}</span><small>P–GG ${brl(p.preco)} · G1–G4 ${brl(p.preco_g)}</small></div>
+<div class="lp-txt"><strong class="num">${esc(p.ref)}</strong><span class="nm">${esc(p.nome)}</span><small><span><i>P–GG</i> ${brl(p.preco)}</span><span><i>G1–G4</i> ${brl(p.preco_g)}</span></small></div>
 </article>`).join('');
 }
 function mostraLogin(msg,perfil='admin'){
@@ -332,7 +427,7 @@ $('#auth-actions').style.display='none';
 const shell=document.getElementById('app-shell');
 if(shell) shell.style.display='none';
 const loginContainer=document.getElementById('login-container');
-loginContainer.innerHTML=`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--sidebar)"><div class="c" style="width:100%;max-width:400px"><div style="text-align:center;margin-bottom:24px"><img src="img/outline-logo.png" alt="" style="width:64px"><h1 class="num" style="margin:4px 0 0;font-size:34px;color:var(--hd)">OUTLINE</h1><p style="margin:8px 0 0;color:var(--mut);font-size:14px">Gestão de pedidos, estoque e produção</p><button type="button" class="lp-bt ghost2" style="margin-top:14px" onclick="mostraVitrine()">Ver os modelos</button></div><form class="c" style="padding:24px" onsubmit="entrar(event)"><h2 style="margin:0 0 8px;font-size:20px;font-weight:500">Entrar</h2>${msg?`<div class="alert" style="margin-bottom:16px">${esc(msg)}</div>`:''}<label style="margin-bottom:16px">Perfil de acesso<select name="perfil" id="login-perfil" onchange="atualizaLoginPerfil(this.value)" style="margin-top:6px">${Object.entries(PERFIS).map(([k,v])=>`<option value="${k}"${k===perfil?' selected':''}>${v}</option>`).join('')}</select></label><label id="login-usuario-manual" style="margin-bottom:16px">Usuário<input id="login-usuario-texto" name="usuario" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-top:6px"></label><label id="login-conta-wrap" hidden style="margin-bottom:16px">Usuário<select id="login-conta" name="usuario" class="login-account-list" size="1" disabled onchange="selecionarLoginConta(this)" style="margin-top:6px"></select><span id="login-conta-selecionado" class="login-account-selected" hidden><span id="login-conta-nome"></span><button type="button" class="sm" onclick="trocarLoginConta()" style="margin-top:8px">Alterar</button></span></label><small id="login-list-note" style="display:block;color:var(--mut);margin:-8px 0 16px" hidden></small><label style="margin-bottom:16px">Senha<span class="pw"><input id="login-senha" name="senha" type="password" required autocomplete="current-password">${olho()}</span></label><div class="row end" style="margin-top:20px"><button class="pri" style="width:100%;min-height:48px">Entrar</button></div><div id="turnstile-widget" style="margin:16px 0"></div><small id="loginmsg" style="color:var(--mut);display:block;text-align:center;margin-top:12px"></small></form></div></div>`;
+loginContainer.innerHTML=`<div class="lg"><div class="lg-marca"><div class="marca"><img src="img/outline-logo.png" alt=""><div><b class="num">OUTLINE</b><small class="num">CONFECÇÃO</small></div></div><h1 class="disp">Do molde<span>ao corte.</span></h1><p>Gestão de pedidos, estoque e produção</p><button type="button" class="lp-bt claro" onclick="mostraVitrine()">Ver os modelos</button></div><div class="lg-form"><form class="c" onsubmit="entrar(event)"><h2 class="disp">Entrar</h2>${msg?`<div class="alert" style="margin-bottom:16px">${esc(msg)}</div>`:''}<label style="margin-bottom:16px">Perfil de acesso<select name="perfil" id="login-perfil" onchange="atualizaLoginPerfil(this.value)" style="margin-top:6px">${Object.entries(PERFIS).map(([k,v])=>`<option value="${k}"${k===perfil?' selected':''}>${v}</option>`).join('')}</select></label><label id="login-usuario-manual" style="margin-bottom:16px">Usuário<input id="login-usuario-texto" name="usuario" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-top:6px"></label><label id="login-conta-wrap" hidden style="margin-bottom:16px">Usuário<select id="login-conta" name="usuario" class="login-account-list" size="1" disabled onchange="selecionarLoginConta(this)" style="margin-top:6px"></select><span id="login-conta-selecionado" class="login-account-selected" hidden><span id="login-conta-nome"></span><button type="button" class="sm" onclick="trocarLoginConta()" style="margin-top:8px">Alterar</button></span></label><small id="login-list-note" style="display:block;color:var(--mut);margin:-8px 0 16px" hidden></small><label style="margin-bottom:16px">Senha<span class="pw"><input id="login-senha" name="senha" type="password" required autocomplete="current-password">${olho()}</span></label><div class="row end" style="margin-top:20px"><button class="pri" style="width:100%;min-height:48px">Entrar</button></div><div id="turnstile-widget" style="margin:16px 0"></div><small id="loginmsg" style="color:var(--mut);display:block;text-align:center;margin-top:12px"></small></form></div></div>`;
 const recoveryButton=document.createElement('button');
 recoveryButton.id='recovery-button';
 recoveryButton.type='button';
