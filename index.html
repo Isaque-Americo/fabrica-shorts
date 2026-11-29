@@ -493,7 +493,13 @@ if(topo){topo.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')retu
  topo.addEventListener('pointerleave',()=>{lx=null;if(!raf)raf=requestAnimationFrame(passo)},sig)}
 }
 // vitrine pública: lê a vista "vitrine" (só ref, nome, preço e fotos). Custo, estoque e margem seguem trancados em docs.
-async function mostraVitrine(){
+// histórico entre vitrine e login: ir para o login cria uma entrada (#entrar), então a seta de voltar do navegador
+// (e o gesto de voltar no celular) leva de volta à vitrine. Dentro do app logado a seta não troca de tela.
+addEventListener('popstate',e=>{const sh=document.getElementById('app-shell');if(sh&&sh.style.display!=='none')return;
+ if(location.hash==='#entrar'){if(!document.querySelector('.lg'))mostraLogin('',(e.state&&e.state.perfil)||'admin',true)}
+ else if(!document.querySelector('.lp'))mostraVitrine(true)});
+async function mostraVitrine(daHist){
+if(!daHist&&location.hash==='#entrar'){if(history.state&&history.state.tela==='login'){history.back();return}history.replaceState(null,'',location.pathname+location.search)}
 $('#auth-actions').style.display='none';
 const shell=document.getElementById('app-shell');
 if(shell) shell.style.display='none';
@@ -544,7 +550,8 @@ g.innerHTML=data.map((p,i)=>`<article class="lp-card" style="animation-delay:${M
 <div class="lp-txt"><strong class="num">${esc(p.ref)}</strong><span class="nm">${esc(p.nome)}</span><small><span><i>P–GG</i> ${brl(p.preco)}</span><span><i>G1–G4</i> ${brl(p.preco_g)}</span></small></div>
 </article>`).join('');
 }
-function mostraLogin(msg,perfil='admin'){
+function mostraLogin(msg,perfil='admin',daHist){
+if(!daHist&&document.querySelector('.lp')&&location.hash!=='#entrar')history.pushState({tela:'login',perfil},'','#entrar');
 $('#auth-actions').style.display='none';
 const shell=document.getElementById('app-shell');
 if(shell) shell.style.display='none';
@@ -852,7 +859,7 @@ const pedDesatual=o=>['Pendente','Aprovado','Faturado'].includes(o.status)&&(o.i
 (async()=>{
 const {data:{session}}=await sb.auth.getSession();
 const {data:{user}}=session?await sb.auth.getUser():{data:{}};
-if(!session||!user){if(session)await sb.auth.signOut({scope:'local'});mostraVitrine();return}
+if(!session||!user){if(session)await sb.auth.signOut({scope:'local'});location.hash==='#entrar'?mostraLogin():mostraVitrine();return}
 const {data:profile,error:profileError}=await sb.from('user_profiles').select('user_id,role,store_name,rep_id,must_change_password,contact_email,contact_whatsapp,contact_name,is_principal,permissoes').eq('user_id',user.id).maybeSingle();
 if(profileError||!profile||!PERFIS[profile.role]||(profile.role==='lojista'&&!profile.store_name)||(profile.role==='representante'&&!profile.rep_id)){
 await sb.auth.signOut({scope:'local'});mostraLogin('Esta conta ainda não tem um perfil de acesso válido. Peça ao administrador para configurá-lo.');return;
