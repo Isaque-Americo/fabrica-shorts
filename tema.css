@@ -1,0 +1,79 @@
+/* tema.css: base visual da OUTLINE, compartilhada por todas as telas.
+   Cada página carrega este arquivo antes do seu próprio <style>; regras da página ganham das daqui.
+   Cores da marca: preto #0e0e0f e laranja #f97316. Tema escuro segue o sistema, ou data-theme no <html>. */
+
+:root{
+  /* cores (claro) */
+  --bg:#f4f4f3;--card:#ffffff;--tx:#18181b;--mut:#71717a;--bd:#e4e4e7;
+  --ac:#c2410c;--fill:#f97316;--acx:#0e0e0f;
+  --ok:#16a34a;--warn:#b45309;--bad:#dc2626;
+  --hd:#18181b;--sidebar:#0e0e0f;
+  --ink:#0e0e0f;--laranja:#f97316;--creme:#f4f4f3;
+
+  /* tipografia */
+  --font-ui:'Inter',system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-disp:'Barlow Condensed','Inter',sans-serif;
+
+  /* forma */
+  --r-sm:6px;--r:10px;--r-lg:16px;
+  --sombra-pop:0 10px 28px rgba(0,0,0,.18);
+
+  /* movimento: saída rápida (feedback), e entra-e-sai para o que se move na tela */
+  --eo:cubic-bezier(.23,1,.32,1);
+  --eio:cubic-bezier(.77,0,.175,1);
+  --t-press:160ms;--t-ui:200ms;
+
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121214;--card:#1c1c1f;--tx:#f4f4f5;--mut:#a1a1aa;--bd:#2e2e33;
+  --ac:#fb923c;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;
+  --hd:#f4f4f5;--sidebar:#0a0a0b;--sombra-pop:0 10px 28px rgba(0,0,0,.5);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121214;--card:#1c1c1f;--tx:#f4f4f5;--mut:#a1a1aa;--bd:#2e2e33;
+  --ac:#fb923c;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;
+  --hd:#f4f4f5;--sidebar:#0a0a0b;--sombra-pop:0 10px 28px rgba(0,0,0,.5);
+  color-scheme:dark}
+
+/* base */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--fill);color:var(--acx)}
+
+/* títulos de marca: Barlow Condensed pesada e apertada, como no logo */
+.disp{font-family:var(--font-disp);font-weight:800;letter-spacing:-.01em;line-height:.92;text-transform:uppercase}
+
+/* foco do teclado sempre visível e na cor da marca (as páginas podem refinar) */
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+
+/* botões: resposta ao toque. :where() deixa especificidade zero, então qualquer regra da página manda */
+:where(button){transition:transform var(--t-press) var(--eo),background-color var(--t-press) ease,border-color var(--t-press) ease,color var(--t-press) ease}
+:where(button:not(:disabled)):active{transform:scale(.97)}
+:where(button:disabled){cursor:not-allowed;opacity:.55}
+
+/* menos movimento: some o encolher e as transições de posição; cor e opacidade continuam */
+@media (prefers-reduced-motion:reduce){
+  :where(button:not(:disabled)):active{transform:none}
+  *,*::before,*::after{scroll-behavior:auto!important}
+}
+
+/* janelas (dialog) e menus: sobem e aparecem; o fundo escurece junto. Cada página mantém seu tamanho e cor. */
+dialog[open]{animation:tema-janela 220ms var(--eo) both}
+dialog::backdrop{animation:tema-fundo 220ms ease both}
+.menu:not([hidden]){animation:tema-menu 160ms var(--eo) both;transform-origin:top left}
+@keyframes tema-janela{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes tema-fundo{from{opacity:0}to{opacity:1}}
+@keyframes tema-menu{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+
+/* resposta ao mouse nos botões e linhas: só onde existe mouse de verdade */
+@media (hover:hover) and (pointer:fine){
+  :where(button.pri):hover{filter:brightness(1.06)}
+  :where(button.ghost,button.sm):hover{background:var(--bg)}
+  :where(tbody tr):hover td{background:var(--bg)}
+}
+:where(tbody tr){transition:background-color 160ms ease}
+
+/* cabeçalhos de página com a fonte da marca (ajuda-molde e demais telas) */
+:where(header h1){font-family:var(--font-disp);font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1}
+
+@media (prefers-reduced-motion:reduce){dialog[open],dialog::backdrop,.menu:not([hidden]){animation:none}}

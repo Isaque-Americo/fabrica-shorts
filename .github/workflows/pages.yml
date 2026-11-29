@@ -33,6 +33,7 @@ jobs:
           mkdir -p _site
           cp *.html _site/
           cp acesso.js _site/acesso.js
+          cp tema.css _site/tema.css
           cp -r molde _site/molde
           cp -r img _site/img
       - name: Upload Pages artifact
