@@ -350,6 +350,26 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .lp-ord{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut)}
 .lp-ord select{width:auto;border:1px solid var(--bd);border-radius:999px;padding:9px 14px;background:var(--card);color:var(--tx);font:inherit;font-weight:600}
 @media (max-width:560px){.lp-grade{gap:24px 10px}.lp-txt strong{font-size:14px}}
+/* página do modelo */
+.pm{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.pm-in{flex:1;padding-top:20px;padding-bottom:64px}
+.pm-volta{border:0;background:none;color:var(--mut);font:inherit;font-size:14px;cursor:pointer;padding:8px 0;margin-bottom:12px}
+.pm-volta:hover{color:var(--tx)}
+.pm-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.pm-gal{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pm-gal figure{margin:0;aspect-ratio:3/4;background:#ececea;overflow:hidden}
+.pm-gal img{width:100%;height:100%;object-fit:cover;display:block}
+.pm-info{position:sticky;top:88px}
+.pm-info h1{margin:0;font-size:clamp(26px,3vw,34px);line-height:1.15;color:var(--hd)}
+.pm-ref{margin:6px 0 0;color:var(--mut);font-size:14px}
+.pm-rot{margin:28px 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.pm-tams{display:flex;flex-wrap:wrap;gap:8px}
+.pm-tams span{min-width:44px;height:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:999px;background:var(--card);font-weight:600;font-size:14px}
+.pm-acoes{display:flex;flex-direction:column;gap:10px;margin-top:28px}
+.pm-acoes .lp-bt{min-height:56px;font-size:16px}
+.pm-nota{margin:14px 0 0;color:var(--mut);font-size:13px}
+.lp-card[data-ref]{cursor:pointer}
+@media (max-width:760px){.pm-grid{grid-template-columns:1fr}.pm-gal{grid-template-columns:1fr 1fr;gap:6px}.pm-info{position:static}}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -505,11 +525,36 @@ if(topo){topo.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')retu
  if(!raf)raf=requestAnimationFrame(passo)},sig);
  topo.addEventListener('pointerleave',()=>{lx=null;if(!raf)raf=requestAnimationFrame(passo)},sig)}
 }
+// página de cada modelo: galeria à esquerda, informações à direita. Sem preço (só depois do login).
+// Endereço próprio (#modelo/REF): a seta de voltar do navegador volta para a lista na mesma altura.
+async function mostraModelo(ref,daHist){
+if(!daHist){window.__lpY=scrollY;history.pushState({tela:'modelo',ref},'','#modelo/'+encodeURIComponent(ref))}
+$('#auth-actions').style.display='none';const shell=document.getElementById('app-shell');if(shell)shell.style.display='none';
+if(window.__lpAc)window.__lpAc.abort();
+const volta="if(history.state&&history.state.tela==='modelo'){history.back()}else{mostraVitrine()}";
+document.getElementById('login-container').innerHTML=`<div class="pm">
+<header class="lp-bar"><div class="lp-in"><div class="marca"><b class="num">OUTLINE</b></div><span class="lp-sp"></span><button class="lp-bt claro" type="button" onclick="mostraLogin()">Entrar</button></div></header>
+<main class="lp-in pm-in"><button type="button" class="pm-volta" onclick="${volta}">← Todos os modelos</button>
+<div class="pm-grid"><div class="pm-gal" id="pm-gal"></div><div class="pm-info" id="pm-info"><p class="lp-vazio">Carregando…</p></div></div></main>
+<footer class="lp-rod"><div class="lp-in"><b class="num">OUTLINE</b><span>Outline Confecção</span></div></footer></div>`;
+scrollTo(0,0);
+let p=(window.__lpModelos||[]).find(x=>x.ref===ref);
+if(!p){const {data}=await sb.from('vitrine').select('ref,nome,img_frente,img_costas').eq('ref',ref).maybeSingle();p=data}
+const gal=document.getElementById('pm-gal'),info=document.getElementById('pm-info');if(!gal)return;
+if(!p){info.innerHTML='<p class="lp-vazio">Modelo não encontrado.</p>';return}
+const fotos=[[p.img_frente,'frente'],[p.img_costas,'costas']].filter(f=>f[0]);
+gal.innerHTML=fotos.length?fotos.map(([f,l])=>`<figure><img src="${imgUrl(f)}" alt="${esc(p.nome)}, ${l}"></figure>`).join(''):'<figure class="semfoto"></figure>';
+info.innerHTML=`<h1>${esc(p.nome)}</h1><p class="pm-ref">Ref. ${esc(p.ref)}</p>
+<p class="pm-rot">Tamanhos</p><div class="pm-tams">${SZ.map(t=>`<span>${t}</span>`).join('')}</div>
+<div class="pm-acoes"><button class="lp-bt" type="button" onclick="mostraLogin('','lojista')">Entrar como lojista para pedir</button><button class="lp-bt" type="button" onclick="mostraLogin('','representante')">Entrar como representante</button></div>
+<p class="pm-nota">Preços, grade e pedido ficam disponíveis depois de entrar.</p>`;
+}
 // vitrine pública: lê a vista "vitrine" (só ref, nome, preço e fotos). Custo, estoque e margem seguem trancados em docs.
 // histórico entre vitrine e login: ir para o login cria uma entrada (#entrar), então a seta de voltar do navegador
 // (e o gesto de voltar no celular) leva de volta à vitrine. Dentro do app logado a seta não troca de tela.
 addEventListener('popstate',e=>{const sh=document.getElementById('app-shell');if(sh&&sh.style.display!=='none')return;
  if(location.hash==='#entrar'){if(!document.querySelector('.lg'))mostraLogin('',(e.state&&e.state.perfil)||'admin',true)}
+ else if(location.hash.startsWith('#modelo/'))mostraModelo(decodeURIComponent(location.hash.slice(8)),true)
  else if(!document.querySelector('.lp'))mostraVitrine(true)});
 async function mostraVitrine(daHist){
 if(!daHist&&location.hash==='#entrar'){if(history.state&&history.state.tela==='login'){history.back();return}history.replaceState(null,'',location.pathname+location.search)}
@@ -559,15 +604,18 @@ if(error){console.error(error);g.innerHTML='<p class="lp-vazio">Não consegui ca
 if(!data||!data.length){g.innerHTML='<p class="lp-vazio">Nenhum modelo cadastrado ainda.</p>';return}
 // preço não aparece na vitrine pública: só depois do login
 $('#lp-conta').textContent=`(${data.length})`;
-const desenha=lst=>{g.innerHTML=lst.map((p,i)=>`<article class="lp-card" style="animation-delay:${Math.min(i,12)*50}ms">
+const desenha=lst=>{g.innerHTML=lst.map((p,i)=>`<article class="lp-card" data-ref="${esc(p.ref)}" tabindex="0" role="link" aria-label="${esc(p.nome)}, ver detalhes" style="animation-delay:${Math.min(i,12)*50}ms">
 <div class="lp-ft">${p.img_frente?`<img class="frente" src="${imgUrl(p.img_frente)}" alt="${esc(p.nome)}, frente" loading="lazy">`:'<div class="semfoto" style="position:absolute;inset:0"></div>'}${p.img_frente&&p.img_costas?`<img class="verso" src="${imgUrl(p.img_costas)}" alt="" loading="lazy">`:''}</div>
 <div class="lp-txt"><strong>${esc(p.nome)}</strong><span class="nm">Ref. ${esc(p.ref)}</span></div>
 </article>`).join('')};
-desenha(data);
+window.__lpModelos=data;desenha(data);
+if(daHist&&window.__lpY){requestAnimationFrame(()=>scrollTo(0,window.__lpY))}
+g.onclick=e=>{const c=e.target.closest('.lp-card[data-ref]');if(c)mostraModelo(c.dataset.ref)};
+g.onkeydown=e=>{const c=e.target.closest('.lp-card[data-ref]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();mostraModelo(c.dataset.ref)}};
 $('#lp-ord').addEventListener('change',e=>{const k=e.target.value;desenha([...data].sort((a,b)=>String(a[k]||'').localeCompare(String(b[k]||''),'pt-BR',{numeric:true})))});
 }
 function mostraLogin(msg,perfil='admin',daHist){
-if(!daHist&&document.querySelector('.lp')&&location.hash!=='#entrar')history.pushState({tela:'login',perfil},'','#entrar');
+if(!daHist&&document.querySelector('.lp,.pm')&&location.hash!=='#entrar')history.pushState({tela:'login',perfil},'','#entrar');
 $('#auth-actions').style.display='none';
 const shell=document.getElementById('app-shell');
 if(shell) shell.style.display='none';
@@ -875,7 +923,7 @@ const pedDesatual=o=>['Pendente','Aprovado','Faturado'].includes(o.status)&&(o.i
 (async()=>{
 const {data:{session}}=await sb.auth.getSession();
 const {data:{user}}=session?await sb.auth.getUser():{data:{}};
-if(!session||!user){if(session)await sb.auth.signOut({scope:'local'});location.hash==='#entrar'?mostraLogin():mostraVitrine();return}
+if(!session||!user){if(session)await sb.auth.signOut({scope:'local'});location.hash==='#entrar'?mostraLogin():location.hash.startsWith('#modelo/')?mostraModelo(decodeURIComponent(location.hash.slice(8)),true):mostraVitrine();return}
 const {data:profile,error:profileError}=await sb.from('user_profiles').select('user_id,role,store_name,rep_id,must_change_password,contact_email,contact_whatsapp,contact_name,is_principal,permissoes').eq('user_id',user.id).maybeSingle();
 if(profileError||!profile||!PERFIS[profile.role]||(profile.role==='lojista'&&!profile.store_name)||(profile.role==='representante'&&!profile.rep_id)){
 await sb.auth.signOut({scope:'local'});mostraLogin('Esta conta ainda não tem um perfil de acesso válido. Peça ao administrador para configurá-lo.');return;
