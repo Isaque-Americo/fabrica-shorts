@@ -304,6 +304,13 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .lp-bar{transition:transform 280ms var(--eo)}.lp-bar.esconde{transform:translateY(-100%)}
 .lp-bar .marca b{font-size:22px;letter-spacing:.02em}
 @media (prefers-reduced-motion:reduce){.lp-bar{transition:none}}
+.lp-passos ol{position:relative}
+.lp-passos.anima ol::after{content:"";position:absolute;left:0;top:-1px;height:3px;width:100%;background:var(--laranja);transform:scaleX(0);transform-origin:left;transition:transform 1400ms var(--eio)}
+.lp-passos.anima li>*{opacity:0;transform:translateY(14px);transition:opacity 500ms var(--eo),transform 600ms var(--eo)}
+.lp-passos.vivo ol::after{transform:scaleX(1)}
+.lp-passos.vivo li>*{opacity:1;transform:none}
+.lp-passos.vivo li:nth-child(1)>*{transition-delay:120ms}.lp-passos.vivo li:nth-child(2)>*{transition-delay:560ms}.lp-passos.vivo li:nth-child(3)>*{transition-delay:1000ms}
+.lp-passos.vivo li>p{transition-delay:inherit}
 /* vitrine: logo em quadradinhos (canvas) e título que corre letra por letra */
 .lp-logo{aspect-ratio:547/377;cursor:default}
 .lp-hero h1 .l1{--c:var(--ink);--b:#fff}.lp-hero h1 .l2{--c:#fff;--b:var(--ink)}
@@ -493,7 +500,7 @@ document.getElementById('login-container').innerHTML=`<div class="lp">
 <ol>
 <li><b class="num">01</b><strong>Veja os modelos</strong><p>Foto de frente e de costas, com o preço por peça.</p></li>
 <li><b class="num">02</b><strong>Monte a grade</strong><p>Quantidades do P ao GG e do G1 ao G4.</p></li>
-<li><b class="num">03</b><strong>Feche o pedido</strong><p>Tudo na mesma tela, direto com a fábrica.</p></li>
+<li><b class="num">03</b><strong>Feche o pedido</strong><p>Envie para a fábrica e acompanhe até a entrega.</p></li>
 </ol>
 </div></section>
 <section class="lp-sec"><div class="lp-in">
@@ -507,6 +514,8 @@ ligaLogo(logo);
 const entra=()=>{logo.entrada&&logo.entrada()};
 if(!('IntersectionObserver' in window))entra();
 else{const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){entra();io.disconnect()}},{threshold:.35});io.observe(logo)}
+// 3 passos: ao aparecer na tela, uma linha laranja corre pelo topo e cada passo entra quando ela chega nele (uma vez só)
+{const ps=document.querySelector('.lp-passos');if(ps&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){ps.classList.add('anima');const io2=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){ps.classList.add('vivo');io2.disconnect()}},{threshold:.4});io2.observe(ps.querySelector('ol'))}}
 const {data,error}=await sb.from('vitrine').select('ref,nome,preco,preco_g,img_frente,img_costas').order('ref');
 const g=document.getElementById('lp-grade');
 if(!g)return; // o visitante já clicou em Entrar enquanto carregava
