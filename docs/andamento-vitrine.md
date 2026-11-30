@@ -37,3 +37,11 @@ Sugestão feita ao dono, aguardando resposta:
 
 - Laranja aparecendo vermelho no celular do dono: foi colocado `color-scheme`/`theme-color`; falta ele confirmar no aparelho, e dizer o navegador e se o modo escuro está ligado.
 - Skill `review-animations` (de emilkowalski/skills) está em `.claude/skills/review-animations/`.
+
+## 30/11: campos da vitrine no cadastro e alerta de segurança
+
+- Cadastro de produtos ganhou o grupo "Página do modelo na vitrine (opcional)": descrição, tecido, composição, modelagem, modelo veste, cuidados, cores, até 3 destaques e tabela de medidas (cintura, quadril, comprimento por tamanho). Fica em `produto.vit` (não muda a estrutura do banco).
+- Página do modelo mostra o que estiver preenchido: destaques com ícone, cores, caixa "Tabela de medidas" (abre a tabela), descrição e ficha técnica.
+- A página só recebe esses campos depois de rodar `docs/sql/vitrine-detalhes.sql` (ainda NÃO executado).
+- **Segurança (urgente):** a vista `vitrine` dava a `anon` e `authenticated` permissão de INSERT/UPDATE/DELETE, com dono postgres e sem security_invoker, ou seja, passando por cima do RLS de `docs`. A parte 1 do SQL revoga isso. Precisa de aprovação do dono para rodar.
+- Ordem: publicar o app (que não pede mais preço à vitrine) e só depois rodar a parte 2 do SQL (que tira o preço da vista). A parte 1 pode rodar já.
