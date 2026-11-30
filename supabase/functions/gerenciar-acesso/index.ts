@@ -1,7 +1,17 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4'
 
 const ORIGIN = 'https://isaque-americo.github.io'
-const TEMP_PASSWORD = '123456'
+// Senha temporária forte, nova a cada ativação (atende à regra de senha do Supabase Auth:
+// mínimo 10, maiúscula, minúscula, número). Formato legível: Abcd-2345-wxyz.
+const SEM_AMBIGUOS = { up: 'ABCDEFGHJKLMNPQRSTUVWXYZ', lo: 'abcdefghijkmnpqrstuvwxyz', di: '23456789' }
+function tempPassword() {
+  const pick = (s: string, n: number) => {
+    const r = crypto.getRandomValues(new Uint32Array(n))
+    return [...r].map((x) => s[x % s.length]).join('')
+  }
+  const { up, lo, di } = SEM_AMBIGUOS
+  return pick(up, 1) + pick(lo, 3) + '-' + pick(di, 4) + '-' + pick(lo, 3) + pick(up, 1)
+}
 const INTERNAL_DOMAIN = '@fabrica.interno'
 const CORS = {
   'Access-Control-Allow-Origin': ORIGIN,
@@ -77,13 +87,14 @@ async function restoreRow(row: Row) {
   await admin.from('docs').update({ data: row.data }).eq('id', row.id)
 }
 
-function itemFor(row: Row, status: string, temporaryPasswordSet = false) {
+function itemFor(row: Row, status: string, temporaryPasswordSet = false, temporaryPassword = '') {
   return {
     username: str(row.data.username),
     role: roleFor(row.data),
     display_name: displayName(row.data),
     status,
     temporary_password_set: temporaryPasswordSet,
+    ...(temporaryPassword ? { temporary_password: temporaryPassword } : {}),
   }
 }
 
@@ -156,6 +167,7 @@ Deno.serve(async (req) => {
       }
 
       let temporaryPasswordSet = false
+      const TEMP_PASSWORD = tempPassword()
       let createdUser = false
       try {
         if (!user) {
@@ -164,7 +176,7 @@ Deno.serve(async (req) => {
             password: TEMP_PASSWORD,
             email_confirm: true,
           })
-          if (error || !data.user) throw new Error('O Supabase Auth recusou a criação da conta com a senha temporária 123456.')
+          if (error || !data.user) throw new Error('O Supabase Auth recusou a criação da conta com a senha temporária.')
           user = data.user
           createdUser = true
           temporaryPasswordSet = true
@@ -192,7 +204,7 @@ Deno.serve(async (req) => {
           .upsert(profileData, { onConflict: 'user_id' })
         if (profileError) throw new Error('Não foi possível gravar o perfil de acesso.')
 
-        return json({ item: itemFor(row, 'ativo', temporaryPasswordSet) })
+        return json({ item: itemFor(row, 'ativo', temporaryPasswordSet, temporaryPasswordSet ? TEMP_PASSWORD : '') })
       } catch (e) {
         if (createdUser && user) {
           await admin.from('user_profiles').delete().eq('user_id', user.id)

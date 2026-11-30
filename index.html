@@ -901,11 +901,11 @@ return;
 }
 setTimeout(()=>aviso('Se o e-mail corresponder a uma conta, um código foi gerado.'),100);
 await new Promise(r=>setTimeout(r,200));
-modal('Código de verificação',`<p>Informe o código recebido e a nova senha.</p><label>Código<input name="code" type="text" required maxlength="6" inputmode="numeric"></label><label>Nova senha<input name="newPassword" type="password" required minlength="8"></label>`,async form2=>{
+modal('Código de verificação',`<p>Informe o código recebido e a nova senha.</p><label>Código<input name="code" type="text" required maxlength="6" inputmode="numeric"></label><label>Nova senha<input name="newPassword" type="password" required minlength="10"></label>`,async form2=>{
 const code=String(form2.code||'').trim();
 const newPassword=String(form2.newPassword||'');
 if(!/^\d{6}$/.test(code))throw new Error('Código inválido.');
-if(newPassword.length<8)throw new Error('Senha muito curta.');
+{const fr=regrasSenha(newPassword);if(fr.length)throw new Error('A senha precisa ter '+fr.join(', ')+'.')}
 const res2=await fetch(SB_URL+'/functions/v1/confirm-password-code',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:JSON.stringify({email:address,code,newPassword})});
 const j=await res2.json().catch(()=>({}));
 if(!res2.ok)throw new Error(j.error||'Falha ao confirmar código.');
@@ -937,14 +937,15 @@ return 0;
 }
 function regrasSenha(s){
 const f=[];
-if(s.length<8)f.push('no mínimo 8 caracteres');
+if(s.length<10)f.push('no mínimo 10 caracteres');
+if(!/[a-zß-ÿ]/.test(s))f.push('uma letra minúscula');
 if(!/[A-ZÀ-Ý]/.test(s))f.push('uma letra maiúscula');
 if(!/[0-9]/.test(s))f.push('um número');
 if(!/[^A-Za-z0-9À-ÿ\s]/.test(s))f.push('um caractere especial (ex.: ! @ # $ %)');
 return f;
 }
 function trocarSenha(obrigatoria=Boolean(appProfile?.must_change_password)){
-modal(obrigatoria?'Crie sua senha pessoal':'Trocar senha',`<p>${obrigatoria?'Por segurança, troque a senha temporária antes de continuar.':'Escolha uma senha nova para sua conta.'}</p><label>Nova senha (mín. 8 caracteres, com letra maiúscula, número e caractere especial)<span class="pw"><input name="s1" type="password" minlength="8" required autocomplete="new-password">${olho()}</span></label><label>Repita a nova senha<span class="pw"><input name="s2" type="password" minlength="8" required autocomplete="new-password">${olho()}</span></label>`,
+modal(obrigatoria?'Crie sua senha pessoal':'Trocar senha',`<p>${obrigatoria?'Por segurança, troque a senha temporária antes de continuar.':'Escolha uma senha nova para sua conta.'}</p><label>Nova senha (mín. 10 caracteres, com letras maiúscula e minúscula, número e caractere especial)<span class="pw"><input name="s1" type="password" minlength="10" required autocomplete="new-password">${olho()}</span></label><label>Repita a nova senha<span class="pw"><input name="s2" type="password" minlength="10" required autocomplete="new-password">${olho()}</span></label>`,
 async f=>{
 if(f.s1!==f.s2)throw new Error('As senhas não conferem.');
 const fal=regrasSenha(f.s1);
@@ -1811,7 +1812,7 @@ function dadosCadastro(username){return preCadastro(username)||{}}
 function cadastroSalvo(username){return Boolean(preCadastro(username)?.dadosPreenchidos)}
 function cadastroLojista(){
 const lojas=S.cadastros.filter(x=>x.tipoCadastro==='lojista').map(x=>{const salvo=cadastroSalvo(x.username),contato=[x.email?`<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>`:'',x.telefone?`<a href="tel:${encodeURIComponent(x.telefone)}">${esc(x.telefone)}</a>`:''].filter(Boolean).join('<br>')||'—';return `<tr><td>${esc(x.store_name)}</td><td>${esc(x.username)}</td><td>${esc(x.cnpj||'—')}</td><td>${contato}</td><td>${salvo?'<span class="ok">Dados registrados</span>':'<span class="tag">Pré-cadastro</span>'}</td><td>${badgeAcesso(x.username)}</td><td>${pode('cadastros')?`<button class="sm" onclick="fCadastro('${x.username}')">${salvo?'Editar':'Completar'}</button> ${botoesAcesso(x.username)}`:''}</td></tr>`}).join('');
-return `<div class="bar"><h2>Cadastro de lojistas</h2></div><p class="mut">O administrador decide quais cadastros podem acessar o sistema. Ao ativar, a senha inicial será 123456 e a troca será obrigatória no primeiro acesso.</p>${mensagemStatusAcessos()}<div class="tw"><table><tr><th>Loja (cliente nos pedidos)</th><th>Usuário reservado</th><th>CNPJ</th><th>Contato</th><th>Cadastro</th><th>Acesso</th><th>Ações</th></tr>${lojas}</table></div>`;
+return `<div class="bar"><h2>Cadastro de lojistas</h2></div><p class="mut">O administrador decide quais cadastros podem acessar o sistema. Ao ativar, o sistema gera uma senha inicial só para aquela conta, mostrada uma única vez; a troca é obrigatória no primeiro acesso.</p>${mensagemStatusAcessos()}<div class="tw"><table><tr><th>Loja (cliente nos pedidos)</th><th>Usuário reservado</th><th>CNPJ</th><th>Contato</th><th>Cadastro</th><th>Acesso</th><th>Ações</th></tr>${lojas}</table></div>`;
 }
 function cadastroRepresentante(){
 const x=S.cadastros.find(c=>c.tipoCadastro==='representante');if(!x)return '<div class="empty">Nenhum representante pré-cadastrado.</div>';const d=dadosCadastro(x.username),salvo=cadastroSalvo(x.username),r=S.reps.find(a=>a.id===d.rep_id)||S.reps.find(a=>(a.nome||'').toLowerCase().includes('uberdan'));
@@ -1857,9 +1858,13 @@ async function textoErroFuncao(error){
 try{const payload=await error.context?.json();if(payload?.error)return payload.error}catch(e){}
 return error?.message||'Falha ao comunicar com o servidor.'
 }
+function senhaInicial(u,pw){
+modal('Conta ativada',`<p>Envie estes dados ao titular. <b>A senha não aparece de novo</b>; se perder, desative e ative a conta outra vez.</p><dl class="vp-ficha"><dt>Usuário</dt><dd>${esc(u)}</dd><dt>Senha inicial</dt><dd class="num" style="font-size:22px;user-select:all">${esc(pw)}</dd></dl><p class="mut">No primeiro acesso ele será obrigado a criar uma senha pessoal.</p><button type="button" class="ghost sm" onclick="navigator.clipboard?.writeText(this.dataset.t).then(()=>this.textContent='Copiado ✓')" data-t="${esc('Usuário: '+u+'\nSenha inicial: '+pw)}">Copiar usuário e senha</button>`,async()=>{});
+const d=$('#dlg');d.querySelector('.row.end .ghost')?.remove();const ok=d.querySelector('.row.end .pri');if(ok)ok.textContent='Já anotei';
+}
 async function decidirAcesso(username,action){
 const pergunta=action==='activate'
-?`Ativar o acesso de "${username}" com senha inicial 123456? No primeiro login, será obrigatório criar uma senha pessoal.`
+?`Ativar o acesso de "${username}" com uma senha inicial gerada agora? No primeiro login, será obrigatório criar uma senha pessoal.`
 :action==='reject'
 ?`Não aceitar o acesso de "${username}"? A conta não poderá entrar no sistema.`
 :`Desativar o acesso de "${username}"? A conta deixará de conseguir entrar.`;
@@ -1871,7 +1876,7 @@ if(!data?.item)throw new Error('O servidor não retornou a situação atualizada
 statusAcessos={...statusAcessos,[username]:data.item};
 statusAcessosCarregado=true;
 render();
-if(action==='activate'&&data.item.temporary_password_set)aviso('Conta ativada. Senha inicial: 123456. A troca da senha será obrigatória no primeiro acesso.');
+if(action==='activate'&&data.item.temporary_password_set)(data.item.temporary_password?senhaInicial(username,data.item.temporary_password):aviso('Conta ativada. Senha inicial: 123456. A troca da senha será obrigatória no primeiro acesso.'));
 else if(action==='activate')aviso('Acesso reativado. A senha existente foi mantida.');
 else if(action==='reject')aviso('Acesso recusado. Nenhuma senha foi criada.');
 else aviso('Acesso desativado.');
