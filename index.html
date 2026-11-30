@@ -1920,23 +1920,23 @@ const repExistente=S.reps.find(a=>a.id===saved.rep_id)||S.reps.find(a=>(a.nome||
 const d={...base,...(isRep?(repExistente||{}):{})};
 const body=isRep?`
  <p class="mut">Usuário reservado: <b>${esc(username)}</b></p>
- <label>Nome<input name="nome" required value="${esc(d.nome||base.nome)}"></label>
+ <section class="vit-sec"><h4><span>1</span>Dados pessoais</h4><label>Nome<input name="nome" required value="${esc(d.nome||base.nome)}"></label>
  <div class="g2"><label>CPF<input name="cpf" inputmode="numeric" value="${esc(d.cpf)}"></label><label>Celular<input name="fone" type="tel" value="${esc(d.fone)}"></label></div>
- <label>E-mail<input name="email" type="email" value="${esc(d.email)}"></label>
- <div class="g2"><label>Endereço<input name="endereco" value="${esc(d.endereco)}"></label><label>Bairro<input name="bairro" value="${esc(d.bairro)}"></label></div>
- <div class="g2"><label>CEP<input name="cep" value="${esc(d.cep)}"></label><label>Município<input name="cidade" value="${esc(d.cidade)}"></label></div>
- <div class="g2"><label>Estado (UF)<input name="uf" maxlength="2" value="${esc(d.uf)}"></label><label>Região atendida<input name="regiao" value="${esc(d.regiao)}"></label></div>
- <label>Comissão (%)<input name="com" type="number" step="0.1" min="0" max="100" value="${d.com??5}"></label>`:`
+ <label>E-mail<input name="email" type="email" value="${esc(d.email)}"></label></section>
+ <section class="vit-sec"><h4><span>2</span>Endereço</h4><div class="g2"><label>Endereço<input name="endereco" value="${esc(d.endereco)}"></label><label>Bairro<input name="bairro" value="${esc(d.bairro)}"></label></div>
+ <div class="g2"><label>CEP<input name="cep" value="${esc(d.cep)}"></label><label>Município<input name="cidade" value="${esc(d.cidade)}"></label></div></section>
+ <section class="vit-sec"><h4><span>3</span>Região e comissão</h4><div class="g2"><label>Estado (UF)<input name="uf" maxlength="2" value="${esc(d.uf)}"></label><label>Região atendida<input name="regiao" value="${esc(d.regiao)}"></label></div>
+ <label>Comissão (%)<input name="com" type="number" step="0.1" min="0" max="100" value="${d.com??5}"></label></section>`:`
  <p class="mut">Usuário reservado: <b>${esc(username)}</b> · Nome da loja nos pedidos: <b>${esc(base.store_name)}</b></p>
- <label>CNPJ<input name="cnpj" required maxlength="18" placeholder="00.000.000/0000-00" value="${esc(d.cnpj)}" oninput="mascaraCnpj(this);this.form.dataset.cnpjConsultado=''" onblur="buscaCnpj(this)"></label>
+ <section class="vit-sec"><h4><span>1</span>Empresa</h4><label>CNPJ<input name="cnpj" required maxlength="18" placeholder="00.000.000/0000-00" value="${esc(d.cnpj)}" oninput="mascaraCnpj(this);this.form.dataset.cnpjConsultado=''" onblur="buscaCnpj(this)"></label>
  <div class="row end" style="margin-top:-6px;margin-bottom:10px"><button type="button" class="ghost sm" onclick="buscaCnpj(this)">Buscar dados do CNPJ</button></div><small id="cnpj-info" class="mut">Ao clicar em Buscar, as fontes automáticas serão consultadas e o CNPJ.Biz abrirá em outra aba. O CNPJ.Biz exige chave de API para importar os dados automaticamente; confira os resultados e complete manualmente o que faltar.</small>
- <label>Razão Social<input name="razaoSocial" required value="${esc(d.razaoSocial)}"></label>
- <div class="g2"><label>E-mail<input name="email" type="email" value="${esc(d.email)}"></label><label>Telefone<input name="telefone" type="tel" value="${esc(d.telefone)}"></label></div>
- <label>Telefone 2<input name="telefone2" type="tel" value="${esc(d.telefone2)}"></label>
- <label>Logradouro<input name="logradouro" required value="${esc(d.logradouro)}"></label>
+ <label>Razão Social<input name="razaoSocial" required value="${esc(d.razaoSocial)}"></label></section>
+ <section class="vit-sec"><h4><span>2</span>Contato</h4> <div class="g2"><label>E-mail<input name="email" type="email" value="${esc(d.email)}"></label><label>Telefone<input name="telefone" type="tel" value="${esc(d.telefone)}"></label></div>
+ <label>Telefone 2<input name="telefone2" type="tel" value="${esc(d.telefone2)}"></label></section>
+ <section class="vit-sec"><h4><span>3</span>Endereço</h4> <label>Logradouro<input name="logradouro" required value="${esc(d.logradouro)}"></label>
  <div class="g2"><label>Número<input name="numero" value="${esc(d.numero)}"></label><label>Complemento<input name="complemento" value="${esc(d.complemento)}"></label></div>
  <div class="g2"><label>Bairro<input name="bairro" required value="${esc(d.bairro)}"></label><label>CEP<input name="cep" required value="${esc(d.cep)}"></label></div>
- <div class="g2"><label>Município<input name="municipio" required value="${esc(d.municipio)}"></label><label>Estado<input name="uf" required value="${esc(d.uf)}"></label></div>`;
+ <div class="g2"><label>Município<input name="municipio" required value="${esc(d.municipio)}"></label><label>Estado<input name="uf" required value="${esc(d.uf)}"></label></div></section>`;
 modal(isRep?'Cadastro do representante':'Cadastro do lojista',body,async(f)=>{
 let data={...d,username,tipoCadastro:base.tipoCadastro,dadosPreenchidos:true,updated_at:new Date().toISOString()};
 delete data.id;delete data.col;
@@ -1952,6 +1952,7 @@ data.cnpj=normalizaCnpj(data.cnpj);data.rep_id=repExistente?.id||'';
 ['nomeFantasia','tipo','situacao','dataAbertura','porte','natureza','capitalSocial','cnaeCodigo','atividade','atividadesSecundarias'].forEach(k=>delete data[k]);
 await db.doc('cadastros/'+saved.id).set(data);
 });
+modalResumo(fm=>{const v=Object.fromEntries(new FormData(fm)),nm=isRep?v.nome:v.razaoSocial,loc=[isRep?v.cidade:v.municipio,(v.uf||'').toUpperCase()].filter(Boolean).join(' / ');return `<div class="pr-topo"><span class="pr-semfoto pr-ini">${esc(((nm||'?').trim()[0]||'?').toUpperCase())}</span><div><b>${esc(nm||'—')}</b><span>${isRep?'Representante':esc(base.store_name||'Lojista')}</span></div></div>`+resLinhas(isRep?[v.cpf&&['CPF',esc(v.cpf)],v.fone&&['Celular',esc(v.fone)],v.email&&['E-mail',esc(v.email)],loc&&['Cidade',esc(loc)],v.regiao&&['Região',esc(v.regiao)],['Comissão',nf(+v.com||0,1)+'% do pedido']]:[v.cnpj&&['CNPJ',esc(v.cnpj)],v.email&&['E-mail',esc(v.email)],(v.telefone||v.telefone2)&&['Telefone',esc([v.telefone,v.telefone2].filter(Boolean).join(' · '))],v.logradouro&&['Endereço',esc([v.logradouro,v.numero,v.complemento].filter(Boolean).join(', '))],v.bairro&&['Bairro',esc(v.bairro)],loc&&['Cidade',esc(loc)],v.cep&&['CEP',esc(v.cep)]])},isRep?'Cartão do representante':'Cartão da loja');
 }
 function normalizaCnpj(v){return String(v||'').replace(/[^0-9a-z]/gi,'').toUpperCase()}
 function mascaraCnpj(input){const v=normalizaCnpj(input.value).slice(0,14);input.value=v.length>12?`${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5,8)}/${v.slice(8,12)}-${v.slice(12)}`:v.length>8?`${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5)}`:v.length>2?`${v.slice(0,2)}.${v.slice(2)}`:v}
@@ -2090,12 +2091,12 @@ if(o){
 const pids=[...new Set((o.itens||[]).map(i=>i.prodId))];
 const blocos=pids.map(pid=>{const L=o.itens.filter(i=>i.prodId===pid);return bloco(pid,(c,t)=>L.filter(i=>i.cor===c&&i.tam===t).reduce((a,i)=>a+i.qtd,0),[...new Set(L.map(i=>i.cor))],prod(pid)?'':(L[0]?.desc||'')+' (produto não cadastrado)')}).join('')||bloco();
 modal('Editar pedido #'+esc(o.numero),`
- <div class="g2"><label>Cliente (loja)<input name="cliente" required value="${esc(o.cliente||'')}"${o.ownerId?' readonly':''}></label>
+ <section class="vit-sec"><h4><span>1</span>Cliente e data</h4><div class="g2"><label>Cliente (loja)<input name="cliente" required value="${esc(o.cliente||'')}"${o.ownerId?' readonly':''}></label>
  <label>Data<input name="data" type="date" required value="${esc(o.data||'')}"></label></div>
- <label>Representante<input value="${esc(rep(o.repId)?.nome||o.repNome||'sem representante')}" readonly><small>Para mudar, use Trocar representante no menu do pedido.</small></label>
- ${pagSel}
- <label>Produtos (quantidade e preço unitário de cada cor e tamanho)</label><div id="itens" oninput="checaFalta()" onchange="checaFalta()">${blocos}</div><div id="falta"></div>
- <button type="button" class="ghost sm" onclick="addItem()">+ Adicionar produto</button>`,
+ <label>Representante<input value="${esc(rep(o.repId)?.nome||o.repNome||'sem representante')}" readonly><small>Para mudar, use Trocar representante no menu do pedido.</small></label></section>
+ <section class="vit-sec"><h4><span>2</span>Pagamento e prazo</h4>${pagSel}</section>
+ <section class="vit-sec"><h4><span>3</span>Produtos</h4><label>Produtos (quantidade e preço unitário de cada cor e tamanho)</label><div id="itens" oninput="checaFalta()" onchange="checaFalta()">${blocos}</div><div id="falta"></div>
+ <button type="button" class="ghost sm" onclick="addItem()">+ Adicionar produto</button></section>`,
 async(f,form)=>{
 const cur=S.pedidos.find(x=>x.id===id);
 if(!pedEditavel(cur))throw new Error('Este pedido não pode mais ser editado (já tem ordem de corte ou mudou de status).');
@@ -2106,21 +2107,21 @@ if(!PAG[f.pag])throw new Error('Escolha a forma de pagamento.');
 const n=await db.doc('pedidos/'+id).update({cliente:cur.ownerId?cur.cliente:f.cliente,data:f.data,itens,pag:f.pag,desc:descPag(f.pag,pedSub({itens})),prazo:f.prazo||undefined},q=>q.is('data->>ordemId',null));
 if(!n)throw new Error('O pedido foi aprovado enquanto você editava; recarregue.');
 });
-checaFalta();
+checaFalta();modalResumo(pedResumo,'Resumo do pedido');
 return;
 }
 const cliente=role==='lojista'?`<label>Loja<input name="cliente" required value="${esc(appProfile.store_name)}" readonly></label>`:`<label>Cliente (loja)<input name="cliente" required></label>`;
 const vinculoLoja=role==='admin'||role==='representante'?`<label>Vincular à conta de lojista (opcional)<select name="ownerId" onchange="selecionaLoja(this)"><option value="">Outro cliente, sem conta cadastrada</option>${S.lojas.map(x=>`<option value="${x.id}" data-nome="${esc(x.nome)}">${esc(x.nome)}</option>`).join('')}</select><small>Pedidos vinculados também aparecem na conta da loja.</small></label>`:'';
 const representante=role==='representante'?`<label>Representante<input value="${esc(rep(appProfile.rep_id)?.nome||'')}" readonly></label>`:role==='lojista'?`<label>Representante atribuído<input value="${esc(rep(appProfile.rep_id)?.nome||'Sem representante atribuído')}" readonly></label>`:`<label>Representante (obrigatório)<input name="repNome" required list="replist" autocomplete="off" placeholder="Escolha da lista ou digite o nome"><datalist id="replist">${S.reps.map(r=>`<option value="${esc(r.nome)}">`).join('')}</datalist></label>`;
 modal('Novo pedido',`
- <div class="imp"><div class="r"><input type="file" id="arq" onchange="importar()" accept="image/*,.pdf,application/pdf,.txt,.csv"><button type="button" class="pri" onclick="importar()">Ler arquivo</button></div><small id="impst">Anexe o pedido (PDF, foto, print, CSV ou TXT): o sistema lê sozinho e preenche cliente, representante, referências, cores, tamanhos e quantidades.</small></div>
- ${vinculoLoja}
+ <section class="vit-sec"><h4><span>1</span>Ler pedido de um arquivo (opcional)</h4><div class="imp"><div class="r"><input type="file" id="arq" onchange="importar()" accept="image/*,.pdf,application/pdf,.txt,.csv"><button type="button" class="pri" onclick="importar()">Ler arquivo</button></div><small id="impst">Anexe o pedido (PDF, foto, print, CSV ou TXT): o sistema lê sozinho e preenche cliente, representante, referências, cores, tamanhos e quantidades.</small></div></section>
+ <section class="vit-sec"><h4><span>2</span>Cliente e representante</h4>${vinculoLoja}
  <div class="g2">${cliente}
  <label>Data<input name="data" type="date" required value="${new Date().toISOString().slice(0,10)}"></label></div>
- ${representante}
- ${pagSel}
- <label>Produtos (informe a quantidade de cada cor e tamanho)</label><div id="itens" oninput="checaFalta()" onchange="checaFalta()">${bloco()}</div><div id="falta"></div>
- <button type="button" class="ghost sm" onclick="addItem()">+ Adicionar produto</button>`,
+ ${representante}</section>
+ <section class="vit-sec"><h4><span>3</span>Pagamento e prazo</h4>${pagSel}</section>
+ <section class="vit-sec"><h4><span>4</span>Produtos</h4><label>Produtos (informe a quantidade de cada cor e tamanho)</label><div id="itens" oninput="checaFalta()" onchange="checaFalta()">${bloco()}</div><div id="falta"></div>
+ <button type="button" class="ghost sm" onclick="addItem()">+ Adicionar produto</button></section>`,
 async(f,form)=>{
 if(pendentes(form))throw new Error('Escolha a referência do produto nos blocos destacados em laranja.');
 const itens=lerItens(form);
@@ -2141,6 +2142,7 @@ if(ownerId&&role!=='lojista'&&(!lojaVinculada||lojaVinculada.nome!==nomeCliente)
 await db.collection('pedidos').add({numero,cliente:nomeCliente,data:f.data,repId,repNome,itens,pag:f.pag,desc:descPag(f.pag,pedSub({itens})),...(f.prazo?{prazo:f.prazo}:{}),status:'Pendente'},ownerId);
 if(fl.length)setTimeout(()=>aviso('Pedido salvo. Sem estoque: '+txtFalta(fl)+'. Depois de aprovado, o pedido entra em A fabricar.'),200);
 });
+modalResumo(pedResumo,'Resumo do pedido');
 }
 
 function selecionaLoja(select){
@@ -2557,7 +2559,8 @@ async function del(col,id){if(await confirma('Excluir este registro?'))await db.
 
 // padrão das janelas de cadastro: passos numerados à esquerda e um resumo ao vivo à direita.
 // modalResumo reorganiza a janela já aberta (move os campos para a coluna da esquerda) e recalcula o resumo a cada digitação
-function modalResumo(fn,tit='Resumo'){const d=$('#dlg'),fm=d.querySelector('form');if(!fm||fm.querySelector('.vit-wrap'))return;const row=fm.querySelector('.row.end'),h=fm.querySelector('h3');
+function pedResumo(fm){const it=lerItens(fm),pc=it.reduce((a,i)=>a+i.qtd,0),sub=pedSub({itens:it}),pg=fm.pag?.value||'',ds=descPag(pg,sub),refs=new Set(it.map(i=>i.prodId)).size,cli=fm.cliente?.value||'';return resLinhas([['Cliente',esc(cli||'—')],['Referências',refs],['Peças',pc],['Subtotal',brl(sub)],pg&&['Pagamento',esc((PAG[pg]||'').split(' — ')[0])],ds&&['Desconto Pix','− '+brl(ds)],['Total','<b>'+brl(sub-ds)+'</b>']])}
+function modalResumo(fn,tit='Resumo'){const d=$('#dlg'),fm=d.querySelector('form');if(!fm||fm.querySelector('.vit-wrap'))return;const row=[...fm.children].filter(n=>n.matches('.row.end')).pop(),h=fm.querySelector('h3');
 const wrap=document.createElement('div'),campos=document.createElement('div');wrap.className='vit-wrap prod-wrap';campos.className='vit-campos';
 [...fm.childNodes].filter(n=>n!==h&&n!==row).forEach(n=>campos.appendChild(n));wrap.append(campos);
 wrap.insertAdjacentHTML('beforeend',`<aside class="vit-prev"><p class="vp-tit">${tit}</p><div class="mres"></div></aside>`);fm.insertBefore(wrap,row);
