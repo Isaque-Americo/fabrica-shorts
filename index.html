@@ -178,7 +178,7 @@ table.gr{min-width:0}table.gr th.n,table.gr td:not(:first-child){text-align:cent
 .blk{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px}
 .r2{display:flex;gap:8px;margin-bottom:8px;align-items:center}
 .r2 select,.r2 input{flex:1;width:auto;min-width:0}
-.pw{display:flex;gap:6px;align-items:center}.pw input{flex:1;min-width:0}.olho{padding:6px 10px!important}
+.pw{display:flex;gap:6px;align-items:center}.pw-regras{list-style:none;margin:-4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 12px;font-size:13px;color:var(--mut)}.pw-regras li.ok{color:var(--ok,#1a7f37);font-weight:600}button.pri:disabled{opacity:.45;cursor:not-allowed}.pw input{flex:1;min-width:0}.olho{padding:6px 10px!important}
 .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
 .login-account-list{max-height:180px;overflow-y:auto}
 .login-account-selected{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
@@ -900,9 +900,9 @@ const ok=$('#dlg .row.end .pri');if(ok)ok.textContent='Enviar código';
 }
 function codigoRecuperar(login){
 modal('Digite o código',`<p>Se <b>${esc(login)}</b> tiver e-mail cadastrado, o código chegou agora (confira também o spam). Ele vale 15 minutos.</p>
-<label>Código<input name="code" type="text" required maxlength="6" inputmode="numeric" autocomplete="one-time-code"></label>
-<label>Nova senha<input name="newPassword" type="password" required minlength="10" autocomplete="new-password"><small>Mín. 10 caracteres, com letra maiúscula, minúscula, número e caractere especial.</small></label>
-<label>Repita a nova senha<input name="newPassword2" type="password" required minlength="10" autocomplete="new-password"></label>
+<label>Código<input name="code" type="text" required maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6)"></label>
+<label>Nova senha<span class="pw"><input name="newPassword" type="password" required minlength="10" autocomplete="new-password">${olho()}</span></label>
+<label>Repita a nova senha<span class="pw"><input name="newPassword2" type="password" required minlength="10" autocomplete="new-password">${olho()}</span></label>
 <p><button type="button" class="ghost sm" onclick="reenviaCodigo(this,'${esc(login)}')">Reenviar código</button></p>`,async form=>{
 const code=String(form.code||'').trim(),nova=String(form.newPassword||'');
 if(!/^\d{6}$/.test(code))throw new Error('O código tem 6 números.');
@@ -912,9 +912,18 @@ if(await senhaVazada(nova))throw new Error('Essa senha já apareceu em vazamento
 await chamaRecuperar({action:'confirm',login,code,newPassword:nova});
 setTimeout(()=>aviso('Senha trocada. Entre com a senha nova.'),50);
 });
-const ok=$('#dlg .row.end .pri');if(ok)ok.textContent='Trocar senha';
+const ok=$('#dlg .row.end .pri');if(ok)ok.textContent='Trocar senha';senhaViva('newPassword','newPassword2','code');
 }
 async function reenviaCodigo(b,login){b.disabled=true;try{await chamaRecuperar({action:'request',login});b.textContent='Código reenviado (espere 1 minuto para pedir outro)'}catch(e){b.textContent=e.message}setTimeout(()=>{b.disabled=false},60000)}
+// checklist ao vivo da senha: cada regra fica verde ao ser cumprida e o botão só libera com tudo certo
+function senhaViva(n1,n2,nCod){const d=$('#dlg'),f=d.querySelector('form'),a=f?.elements[n1],b=f?.elements[n2],c=nCod?f.elements[nCod]:null,ok=d.querySelector('.row.end .pri');if(!a||!b||!ok)return;
+const ul=document.createElement('ul');ul.className='pw-regras';ul.setAttribute('aria-live','polite');b.closest('label').after(ul);
+const R=[['10 caracteres ou mais',s=>s.length>=10],['uma letra maiúscula',s=>/[A-ZÀ-Ý]/.test(s)],['uma letra minúscula',s=>/[a-zß-ÿ]/.test(s)],['um número',s=>/[0-9]/.test(s)],['um caractere especial (! @ # $ %)',s=>/[^A-Za-z0-9À-ÿ\s]/.test(s)]];
+const at=()=>{const s=a.value,iguais=!!s&&s===b.value,cod=!c||/^\d{6}$/.test(c.value);
+const lin=R.map(([t,fn])=>[t,fn(s)]).concat([['as duas senhas iguais',iguais]]).concat(c?[['código com 6 números',cod]]:[]);
+ul.innerHTML=lin.map(([t,v])=>`<li class="${v?'ok':''}">${v?'✓':'○'} ${t}</li>`).join('');
+const tudo=lin.every(x=>x[1]);ok.disabled=!tudo;ok.title=tudo?'':'Complete os itens da lista';};
+f.addEventListener('input',at);at()}
 async function senhaVazada(s){
 try{
 const b=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(s));
@@ -948,7 +957,7 @@ const {error}=await sb.auth.updateUser({password:f.s1});
 if(error)throw new Error(ptErro(error));
 if(obrigatoria){const {error:rpcError}=await sb.rpc('complete_initial_password_change');if(rpcError)throw new Error('A senha foi alterada, mas não foi possível concluir a ativação. Tente salvar novamente ou peça ajuda ao administrador.');appProfile.must_change_password=false;}
 setTimeout(()=>aviso(obrigatoria?'Senha temporária trocada.':'Senha alterada.'),200);
-},{preventClose:obrigatoria});
+},{preventClose:obrigatoria});senhaViva('s1','s2');
 }
 </script>
 <script>
