@@ -812,7 +812,7 @@ select.focus();
 async function atualizaLoginPerfil(perfil){
 // todos digitam o usuário: a lista pública de cadastros (login_options) foi aposentada por segurança
 const manual=$('#login-usuario-manual'),input=$('#login-usuario-texto'),wrap=$('#login-conta-wrap'),select=$('#login-conta');
-$('#recovery-button').hidden=perfil!=='admin';++loginOptionsSeq;
+$('#recovery-button').hidden=false;++loginOptionsSeq;
 manual.hidden=false;input.disabled=false;input.required=true;input.placeholder=perfil==='admin'?'usuário ou e-mail':'seu usuário (sem @)';
 wrap.hidden=true;$('#login-conta-selecionado').hidden=true;select.disabled=true;select.required=false;select.value='';$('#login-list-note').hidden=true;
 }
@@ -883,47 +883,38 @@ location.reload();
 const olho=()=>`<button type="button" class="ghost olho" title="Mostrar/ocultar senha" onclick="verSenha(this)">👁</button>`;
 function verSenha(b){const i=b.previousElementSibling,v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'🙈':'👁'}
 async function sair(){await sb.auth.signOut();location.reload()}
+async function chamaRecuperar(body){
+const res=await fetch(SB_URL+'/functions/v1/recuperar-senha',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:JSON.stringify(body)});
+const j=await res.json().catch(()=>({}));
+if(!res.ok)throw new Error(j.error||'Não foi possível falar com o servidor. Tente de novo.');
+return j}
 function recuperarSenha(){
 const typed=String($('#login-usuario-texto')?.value||'').trim();
-const email=typed.includes('@')?typed:'';
-modal('Recuperar senha',`<p>Informe o e-mail da conta. Você receberá um código de verificação para redefinir a senha.</p><label>E-mail da conta<input name="email" type="email" required autocomplete="email" value="${esc(email)}"></label><div id="recovery-captcha" style="margin:12px 0"></div>`,async form=>{
-const address=String(form.email||'').trim().toLowerCase();
-if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))throw new Error('Informe um e-mail válido.');
-if(!recoveryCaptchaToken && !IS_DEV)throw new Error('Conclua a verificação de segurança antes de continuar.');
-const captchaToken = IS_DEV ? undefined : recoveryCaptchaToken;recoveryCaptchaToken=null;
-if(recoveryCaptchaWidget!==null)window.turnstile.reset(recoveryCaptchaWidget);
-const res=await fetch(SB_URL+'/functions/v1/request-password-code',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:JSON.stringify({email:address})});
-if(!res.ok)throw new Error('Não foi possível solicitar código.');
-const j=await res.json().catch(()=>({}));
-if(j.notFound){
-modal('E-mail não encontrado',`<p>O e-mail informado não está cadastrado.</p>`,async()=>{});
-return;
-}
-setTimeout(()=>aviso('Se o e-mail corresponder a uma conta, um código foi gerado.'),100);
-await new Promise(r=>setTimeout(r,200));
-modal('Código de verificação',`<p>Informe o código recebido e a nova senha.</p><label>Código<input name="code" type="text" required maxlength="6" inputmode="numeric"></label><label>Nova senha<input name="newPassword" type="password" required minlength="10"></label>`,async form2=>{
-const code=String(form2.code||'').trim();
-const newPassword=String(form2.newPassword||'');
-if(!/^\d{6}$/.test(code))throw new Error('Código inválido.');
-{const fr=regrasSenha(newPassword);if(fr.length)throw new Error('A senha precisa ter '+fr.join(', ')+'.')}
-const res2=await fetch(SB_URL+'/functions/v1/confirm-password-code',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:JSON.stringify({email:address,code,newPassword})});
-const j=await res2.json().catch(()=>({}));
-if(!res2.ok)throw new Error(j.error||'Falha ao confirmar código.');
-aviso('Senha redefinida com sucesso.');
+modal('Esqueci minha senha',`<p>Digite seu usuário (ou, se for administrador, seu e-mail). Vamos mandar um código de 6 dígitos para o e-mail do seu cadastro.</p><label>Usuário ou e-mail<input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(typed)}"></label>`,async form=>{
+const login=String(form.login||'').trim().toLowerCase();
+if(!login||/\s/.test(login))throw new Error('Digite o usuário sem espaços.');
+await chamaRecuperar({action:'request',login});
+setTimeout(()=>codigoRecuperar(login),50);
 });
+const ok=$('#dlg .row.end .pri');if(ok)ok.textContent='Enviar código';
+}
+function codigoRecuperar(login){
+modal('Digite o código',`<p>Se <b>${esc(login)}</b> tiver e-mail cadastrado, o código chegou agora (confira também o spam). Ele vale 15 minutos.</p>
+<label>Código<input name="code" type="text" required maxlength="6" inputmode="numeric" autocomplete="one-time-code"></label>
+<label>Nova senha<input name="newPassword" type="password" required minlength="10" autocomplete="new-password"><small>Mín. 10 caracteres, com letra maiúscula, minúscula, número e caractere especial.</small></label>
+<label>Repita a nova senha<input name="newPassword2" type="password" required minlength="10" autocomplete="new-password"></label>
+<p><button type="button" class="ghost sm" onclick="reenviaCodigo(this,'${esc(login)}')">Reenviar código</button></p>`,async form=>{
+const code=String(form.code||'').trim(),nova=String(form.newPassword||'');
+if(!/^\d{6}$/.test(code))throw new Error('O código tem 6 números.');
+if(nova!==String(form.newPassword2||''))throw new Error('As duas senhas não são iguais.');
+{const fr=regrasSenha(nova);if(fr.length)throw new Error('A senha precisa ter '+fr.join(', ')+'.')}
+if(await senhaVazada(nova))throw new Error('Essa senha já apareceu em vazamentos de dados. Escolha outra.');
+await chamaRecuperar({action:'confirm',login,code,newPassword:nova});
+setTimeout(()=>aviso('Senha trocada. Entre com a senha nova.'),50);
 });
-renderRecoveryCaptcha();
+const ok=$('#dlg .row.end .pri');if(ok)ok.textContent='Trocar senha';
 }
-let recoveryCaptchaToken=null,recoveryCaptchaWidget=null,recoveryCaptchaAttempts=0;
-function renderRecoveryCaptcha(){
-const host=$('#recovery-captcha');if(!host)return;
-if(IS_DEV){host.textContent='Modo desenvolvimento: captcha ignorado.';recoveryCaptchaToken='dev-bypass';return}
-if(!window.turnstile){if(recoveryCaptchaAttempts++<40)setTimeout(renderRecoveryCaptcha,250);else host.textContent='Não foi possível carregar a verificação de segurança. Atualize a página.';return}
-recoveryCaptchaAttempts=0;recoveryCaptchaToken=null;
-if(recoveryCaptchaWidget!==null){try{window.turnstile.remove(recoveryCaptchaWidget)}catch(e){}recoveryCaptchaWidget=null}
-host.innerHTML='';
-recoveryCaptchaWidget=window.turnstile.render(host,{sitekey:'0x4AAAAAAFryednho3gvFb2G',callback:t=>{recoveryCaptchaToken=t;},'expired-callback':()=>{recoveryCaptchaToken=null;},'error-callback':()=>{recoveryCaptchaToken=null;}});
-}
+async function reenviaCodigo(b,login){b.disabled=true;try{await chamaRecuperar({action:'request',login});b.textContent='Código reenviado (espere 1 minuto para pedir outro)'}catch(e){b.textContent=e.message}setTimeout(()=>{b.disabled=false},60000)}
 async function senhaVazada(s){
 try{
 const b=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(s));
