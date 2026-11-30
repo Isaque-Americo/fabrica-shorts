@@ -23,8 +23,8 @@ Referência analisada: página de produto da Alpha. Relatório: https://claude.a
 
 Sugestão feita ao dono, aguardando resposta:
 
-1. **Agora, sem mexer no banco**, na página do modelo:
-   - galeria em grade no computador, carrossel no celular e zoom ao clicar;
+1. **Feito em 30/11 (na branch, aguardando publicação)**, na página do modelo:
+   - galeria em grade no computador, carrossel no celular e zoom ao clicar (com miniaturas; Esc fecha);
    - tamanhos em duas linhas (P–GG e G1–G4), só leitura;
    - barra fixa no celular: "Entrar para ver preço e pedir".
 2. **Depois, com mudança no banco** (precisa de aprovação; regra do projeto: não escrever no banco sem o dono):

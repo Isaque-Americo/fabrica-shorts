@@ -370,6 +370,27 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .pm-nota{margin:14px 0 0;color:var(--mut);font-size:13px}
 .lp-card[data-ref]{cursor:pointer}
 @media (max-width:760px){.pm-grid{grid-template-columns:1fr}.pm-gal{grid-template-columns:1fr 1fr;gap:6px}.pm-info{position:static}}
+/* página do modelo: zoom, grades de tamanho, carrossel e barra fixa no celular */
+.pm-foto{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.pm-sub{margin:14px 0 8px;font-size:13px;color:var(--mut)}.pm-rot+.pm-sub{margin-top:0}
+.pm-zoom{width:min(980px,96vw);max-width:96vw;max-height:94dvh;padding:16px;background:#0e0e0f;border:0;border-radius:var(--r-lg);color:#fff}
+.pm-zoom::backdrop{background:rgba(0,0,0,.75)}
+.pm-zoom img#pm-z-img{display:block;width:100%;max-height:78dvh;object-fit:contain;background:#ececea;border-radius:var(--r)}
+.pm-z-fecha{position:absolute;top:22px;right:22px;z-index:1;width:40px;height:40px;border-radius:999px;border:0;background:#0e0e0f;color:#fff;font-size:18px;cursor:pointer}
+.pm-z-mini{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.pm-z-mini button{width:60px;aspect-ratio:3/4;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:#ececea;cursor:pointer}
+.pm-z-mini button[aria-current="true"]{border-color:var(--laranja)}
+.pm-z-mini img{width:100%;height:100%;object-fit:cover;display:block}
+.pm-fixa{display:none}
+@media (max-width:760px){
+.pm-gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+.pm-gal::-webkit-scrollbar{display:none}
+.pm-gal figure{flex:0 0 86%;scroll-snap-align:center}
+.pm{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.pm-fixa{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--ink)}
+.pm-fixa .lp-bt{width:100%;min-height:52px;font-size:16px}
+.pm-acoes{display:none}
+}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -536,16 +557,22 @@ document.getElementById('login-container').innerHTML=`<div class="pm">
 <header class="lp-bar"><div class="lp-in"><div class="marca"><b class="num">OUTLINE</b></div><span class="lp-sp"></span><button class="lp-bt claro" type="button" onclick="mostraLogin()">Entrar</button></div></header>
 <main class="lp-in pm-in"><button type="button" class="pm-volta" onclick="${volta}">← Todos os modelos</button>
 <div class="pm-grid"><div class="pm-gal" id="pm-gal"></div><div class="pm-info" id="pm-info"><p class="lp-vazio">Carregando…</p></div></div></main>
-<footer class="lp-rod"><div class="lp-in"><b class="num">OUTLINE</b><span>Outline Confecção</span></div></footer></div>`;
+<footer class="lp-rod"><div class="lp-in"><b class="num">OUTLINE</b><span>Outline Confecção</span></div></footer><div class="pm-fixa"><button class="lp-bt claro" type="button" onclick="mostraLogin('','lojista')">Entrar para ver preço e pedir</button></div><dialog class="pm-zoom" id="pm-zoom" aria-label="Fotos ampliadas"><button type="button" class="pm-z-fecha" aria-label="Fechar" onclick="this.closest('dialog').close()">✕</button><img id="pm-z-img" alt=""><div class="pm-z-mini" id="pm-z-mini"></div></dialog></div>`;
 scrollTo(0,0);
 let p=(window.__lpModelos||[]).find(x=>x.ref===ref);
 if(!p){const {data}=await sb.from('vitrine').select('ref,nome,img_frente,img_costas').eq('ref',ref).maybeSingle();p=data}
 const gal=document.getElementById('pm-gal'),info=document.getElementById('pm-info');if(!gal)return;
 if(!p){info.innerHTML='<p class="lp-vazio">Modelo não encontrado.</p>';return}
 const fotos=[[p.img_frente,'frente'],[p.img_costas,'costas']].filter(f=>f[0]);
-gal.innerHTML=fotos.length?fotos.map(([f,l])=>`<figure><img src="${imgUrl(f)}" alt="${esc(p.nome)}, ${l}"></figure>`).join(''):'<figure class="semfoto"></figure>';
+gal.innerHTML=fotos.length?fotos.map(([f,l],i)=>`<figure><button type="button" class="pm-foto" data-i="${i}" aria-label="Ampliar foto de ${l}"><img src="${imgUrl(f)}" alt="${esc(p.nome)}, ${l}"></button></figure>`).join(''):'<figure class="semfoto"></figure>';
+// zoom: clicar numa foto abre a foto grande, com miniaturas para trocar; Esc ou ✕ fecha
+const zd=document.getElementById('pm-zoom'),zi=document.getElementById('pm-z-img'),zm=document.getElementById('pm-z-mini');
+const mostraZ=i=>{zi.src=imgUrl(fotos[i][0]);zi.alt=`${p.nome}, ${fotos[i][1]}`;zm.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',j===i?'true':'false'))};
+zm.innerHTML=fotos.length>1?fotos.map(([f,l],i)=>`<button type="button" data-i="${i}" aria-label="Foto de ${l}"><img src="${imgUrl(f)}" alt=""></button>`).join(''):'';
+zm.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)mostraZ(+b.dataset.i)};
+gal.onclick=e=>{const b=e.target.closest('.pm-foto');if(b&&zd.showModal){mostraZ(+b.dataset.i);zd.showModal()}};
 info.innerHTML=`<h1>${esc(p.nome)}</h1><p class="pm-ref">Ref. ${esc(p.ref)}</p>
-<p class="pm-rot">Tamanhos</p><div class="pm-tams">${SZ.map(t=>`<span>${t}</span>`).join('')}</div>
+<p class="pm-rot">Tamanhos</p><p class="pm-sub">Grade P a GG</p><div class="pm-tams">${SZ.slice(0,4).map(t=>`<span>${t}</span>`).join('')}</div><p class="pm-sub">Grade G1 a G4</p><div class="pm-tams">${SZ.slice(4).map(t=>`<span>${t}</span>`).join('')}</div>
 <div class="pm-acoes"><button class="lp-bt" type="button" onclick="mostraLogin('','lojista')">Entrar como lojista para pedir</button><button class="lp-bt" type="button" onclick="mostraLogin('','representante')">Entrar como representante</button></div>
 <p class="pm-nota">Preços, grade e pedido ficam disponíveis depois de entrar.</p>`;
 }
