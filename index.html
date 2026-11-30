@@ -429,6 +429,25 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .pm-detalhes dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 20px;margin:0}
 .pm-detalhes dt{color:var(--mut)}.pm-detalhes dd{margin:0;font-weight:600}
 .pm-medd h3{margin:0 0 12px;font-size:24px}
+/* janela "Página na vitrine": campos em passos + prévia ao vivo */
+#dlg.dlg-vit{width:min(1120px,96vw)}
+.vit-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+.vit-sec{border:1px solid var(--bd);border-radius:10px;padding:14px 14px 6px;margin-bottom:12px}
+.vit-sec h4{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:15px}
+.vit-sec h4 span{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:var(--fill);color:var(--acx);font-size:13px}
+.vit-sec label small{display:block;margin-top:4px}
+.vit-at{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.vit-prev{position:sticky;top:0;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:16px;max-height:76vh;overflow:auto}
+.vp-tit{margin:0 0 10px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+.vp-foto{aspect-ratio:4/3;background:#e4e4e2;display:flex;align-items:center;justify-content:center;margin-bottom:12px;color:var(--mut);font-size:13px}
+.vp-foto img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.vit-prev h3{margin:0;font-size:26px;line-height:1}
+.vp-atrs{margin:12px 0}.vp-atrs li{font-size:12px}.vp-atrs svg{width:22px;height:22px}
+.vp-desc{margin:12px 0;line-height:1.5}
+.vp-ficha{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:10px 0;font-size:14px}.vp-ficha dt{color:var(--mut)}.vp-ficha dd{margin:0;font-weight:600}
+.vp-med{min-width:0;font-size:13px;margin:10px 0}.vp-med th,.vp-med td{padding:4px 6px}
+.vp-vazio{color:var(--mut);margin:14px 0 0}
+@media (max-width:860px){.vit-wrap{grid-template-columns:1fr}.vit-prev{position:static;max-height:none}.vit-at{grid-template-columns:1fr}}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -587,18 +606,38 @@ if(topo){topo.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')retu
 // página do modelo na vitrine: campos opcionais guardados em produto.vit (em branco não aparecem na página)
 const VIT_MED=[['cintura','Cintura'],['quadril','Quadril'],['comprimento','Comprimento']];
 function vitCampos(v){const m=v.medidas||{},at=v.atributos||[];
-return `<fieldset><legend>Página do modelo na vitrine (opcional)</legend>
-<small style="display:block;margin-bottom:8px">Aparece na página pública do modelo. Campo em branco não aparece.</small>
-<label>Descrição para o cliente<textarea name="vit_desc" placeholder="Ex.: short leve, de secagem rápida, para treino e dia a dia.">${esc(v.desc||'')}</textarea></label>
-<div class="g2"><label>Tecido (como aparece na vitrine)<input name="vit_tecido" value="${esc(v.tecido||'')}" placeholder="Dry-fit"></label>
+return `<section class="vit-sec"><h4><span>1</span>Sobre o modelo</h4>
+<label>Descrição para o cliente<textarea name="vit_desc" rows="3" placeholder="Ex.: short leve, de secagem rápida, para treino e dia a dia.">${esc(v.desc||'')}</textarea></label>
+<div class="g2"><label>Tecido<input name="vit_tecido" value="${esc(v.tecido||'')}" placeholder="Dry-fit"></label>
 <label>Composição<input name="vit_comp" value="${esc(v.comp||'')}" placeholder="100% poliéster"></label>
 <label>Modelagem<input name="vit_modelagem" value="${esc(v.modelagem||'')}" placeholder="Regular"></label>
-<label>Modelo veste<select name="vit_veste"><option value="">—</option>${SZ.map(t=>`<option${t===v.veste?' selected':''}>${t}</option>`).join('')}</select></label></div>
-<label>Cuidados de lavagem<input name="vit_cuidados" value="${esc(v.cuidados||'')}" placeholder="Lavar à mão, não usar alvejante"></label>
-<label>Cores disponíveis (separadas por vírgula)<input name="vit_cores" value="${esc((v.cores||[]).join(', '))}" placeholder="Preto, Chumbo, Azul-marinho"></label>
-<label style="margin-bottom:4px">Destaques (até 3)</label><div class="g2">${[0,1,2].map(i=>`<input name="vit_at${i}" value="${esc(at[i]||'')}" placeholder="${['Secagem rápida','Tecido leve','Respirável'][i]}" style="margin-bottom:8px">`).join('')}</div>
-<label style="margin-bottom:4px">Tabela de medidas (cm)</label><div class="tw"><table class="keep gr"><tr><th></th>${SZ.map(t=>`<th>${t}</th>`).join('')}</tr>
-${VIT_MED.map(([k,r])=>`<tr><td>${r}</td>${SZ.map(t=>`<td><input class="qi" name="vm_${k}_${t}" inputmode="decimal" value="${esc((m[k]||{})[t]??'')}"></td>`).join('')}</tr>`).join('')}</table></div></fieldset>`}
+<label>Cuidados de lavagem<input name="vit_cuidados" value="${esc(v.cuidados||'')}" placeholder="Lavar à mão"></label></div></section>
+<section class="vit-sec"><h4><span>2</span>Destaques e cores</h4>
+<label style="margin-bottom:4px">Destaques (até 3, aparecem com ícone)</label><div class="vit-at">${[0,1,2].map(i=>`<input name="vit_at${i}" value="${esc(at[i]||'')}" placeholder="${['Secagem rápida','Tecido leve','Respirável'][i]}">`).join('')}</div>
+<label>Cores disponíveis<input name="vit_cores" value="${esc((v.cores||[]).join(', '))}" placeholder="Preto, Chumbo, Azul-marinho"><small>Separe as cores com vírgula.</small></label></section>
+<section class="vit-sec"><h4><span>3</span>Tabela de medidas</h4>
+<label>Tamanho que o modelo das fotos veste<select name="vit_veste"><option value="">—</option>${SZ.map(t=>`<option${t===v.veste?' selected':''}>${t}</option>`).join('')}</select></label>
+<small style="display:block;margin-bottom:6px">Medidas em centímetros. Deixe em branco o que não tiver.</small>
+<div class="tw"><table class="keep gr"><tr><th></th>${SZ.map(t=>`<th>${t}</th>`).join('')}</tr>
+${VIT_MED.map(([k,r])=>`<tr><td>${r}</td>${SZ.map(t=>`<td><input class="qi" name="vm_${k}_${t}" inputmode="decimal" value="${esc((m[k]||{})[t]??'')}"></td>`).join('')}</tr>`).join('')}</table></div></section>`}
+// prévia ao vivo: o mesmo conteúdo da página do modelo, em miniatura
+function vitPrevia(p,v){const ficha=[['Tecido',v.tecido],['Composição',v.comp],['Modelagem',v.modelagem],['Cuidados',v.cuidados]].filter(x=>x[1]),med=v.medidas||{};
+const ts=SZ.filter(t=>VIT_MED.some(([k])=>(med[k]||{})[t]));
+return `<div class="vp-foto">${p.imgF?`<img src="${imgUrl(p.imgF)}" alt="">`:'<span>sem foto</span>'}</div>
+<h3 class="disp">${esc(p.nome||'')}</h3><small>Ref. ${esc(p.ref||'')}</small>
+${(v.atributos||[]).length?`<ul class="pm-atrs vp-atrs">${v.atributos.map(a=>`<li>${iconeAtr(a)}<span>${esc(a)}</span></li>`).join('')}</ul>`:''}
+${(v.cores||[]).length?`<p class="pm-rot">Cores</p><div class="pm-cores">${v.cores.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
+${v.desc?`<p class="vp-desc">${esc(v.desc)}</p>`:''}
+${ficha.length?`<dl class="vp-ficha">${ficha.map(([k,x])=>`<dt>${k}</dt><dd>${esc(x)}</dd>`).join('')}</dl>`:''}
+${ts.length?`<table class="keep vp-med"><tr><th></th>${ts.map(t=>`<th>${t}</th>`).join('')}</tr>${VIT_MED.filter(([k])=>med[k]).map(([k,r])=>`<tr><td>${r}</td>${ts.map(t=>`<td>${esc((med[k]||{})[t]||'—')}</td>`).join('')}</tr>`).join('')}</table>`:''}
+${v.veste?`<small>Modelo veste ${esc(v.veste)}</small>`:''}
+${!Object.keys(v).length?'<p class="vp-vazio">Preencha ao lado: o que você digitar aparece aqui.</p>':''}`}
+// janela própria para a página do modelo: campos em 3 passos à esquerda, prévia ao vivo à direita
+function fVit(id){const p=S.produtos.find(x=>x.id===id);if(!p)return aviso('Produto não encontrado.');
+modal(`Página na vitrine · ${esc(p.ref)} ${esc(p.nome)}`,`<div class="vit-wrap"><div class="vit-campos">${vitCampos(p.vit||{})}</div><aside class="vit-prev"><p class="vp-tit">Prévia da página</p><div id="vitprev">${vitPrevia(p,p.vit||{})}</div></aside></div>`,
+ async(f,form)=>{await db.doc('produtos/'+id).set({...p,vit:lerVit(form)});setTimeout(()=>aviso('Página na vitrine salva.'),100)});
+const d=$('#dlg'),fm=d.querySelector('form');d.classList.add('dlg-vit');d.addEventListener('close',()=>d.classList.remove('dlg-vit'),{once:true});
+fm.addEventListener('input',()=>{$('#vitprev').innerHTML=vitPrevia(p,lerVit(fm))})}
 function lerVit(form){const g=n=>((form.elements[n]||{}).value||'').trim(),v={};
 [['desc','vit_desc'],['tecido','vit_tecido'],['comp','vit_comp'],['modelagem','vit_modelagem'],['veste','vit_veste'],['cuidados','vit_cuidados']].forEach(([k,n])=>{const x=g(n);if(x)v[k]=x});
 const cores=g('vit_cores').split(',').map(s=>s.trim()).filter(Boolean);if(cores.length)v.cores=cores;
@@ -1329,7 +1368,7 @@ return cab+`<tr><td>${foto(p,'fmini',mx)}</td><td>${esc(p.ref)}</td>
  <td class="n">${brl(p.preco)}${pg!==+p.preco?`<small>G1–G4 ${brl(pg)}</small>`:''}</td>
  <td class="n">${pct(c,+p.preco,p)}${cg!==c||pg!==+p.preco?`<small>G1–G4 ${pct(cg,pg,p)}</small>`:''}</td>
  <td class="n ${baixo?'low':''}">${tot(p)}${baixo?'<small>abaixo do mínimo</small>':''}${tot(p)?`<small title="A preço de venda; custo ${brl(valEst(p,g=>custoP(p,g)))}">${brl(valEst(p,g=>g?pg:+p.preco||0))}</small>`:''}</td>
- <td>${acoes('pr'+p.id,[['Ver ficha técnica',`verFicha('${p.id}')`],...(mx?[['Editar produto',`fProd('${p.id}')`],'-',['Excluir produto',`del('produtos','${p.id}')`,'del']]:[])])}</td></tr>`}).join('');
+ <td>${acoes('pr'+p.id,[['Ver ficha técnica',`verFicha('${p.id}')`],...(mx?[['Editar produto',`fProd('${p.id}')`],['Página na vitrine',`fVit('${p.id}')`],'-',['Excluir produto',`del('produtos','${p.id}')`,'del']]:[])])}</td></tr>`}).join('');
 return `<div class="bar">${campoBusca('Buscar por referência ou descrição')}${mx?'<button class="pri" onclick="fProd()">+ Novo produto</button>':''}</div>
  ${S.produtos.length>3?`<div class="chips"><button class="${agrupa?'':'on'}" onclick="setProdGrupo('nenhum')">Por referência</button><button class="${agrupa?'on':''}" onclick="setProdGrupo('tecido')">Agrupar por tecido</button></div>`:''}
  <div class="tw"><table><tr><th></th><th>Ref.</th><th>Descrição</th><th class="n">Preço</th><th class="n">Margem</th><th class="n">Estoque</th><th></th></tr>${r||'<tr><td colspan="7" class="empty">Nenhum produto cadastrado. Comece pelo botão acima.</td></tr>'}</table></div>
@@ -1386,13 +1425,12 @@ modal(id?'Editar produto':'Novo produto',`
   <label>Custo fixo (R$ por peça)<input name="pfixo" type="number" step="0.01" min="0" value="${fichaDe(p).fixo??''}"></label></div>
   ${procsHtml(fichaDe(p))}
   <small>Começa com uma cópia da ficha padrão. Ajuste o que difere nesta referência.</small></div></fieldset>
- ${vitCampos(p.vit||{})}
+ ${id?`<p style="margin:14px 0 4px"><button type="button" class="ghost" onclick="dlg.close();setTimeout(()=>fVit('${id}'),50)">Editar página na vitrine</button> <small>Descrição, destaques, cores e medidas que aparecem na página pública do modelo.</small></p>`:''}
  <small>Quantidade em estoque: na aba Estoque, em “Entrada / ajuste”.</small>`,
 async(f,form)=>{
 // sem grade de estoque aqui: o {...p} preserva o est que já existe
 const d={...p,ref:f.ref,nome:f.nome,min:+f.min||0,custo:+f.custo||0,alvo:+f.alvo||0,preco:+f.preco||0,precoG:+f.precoG||0,tecidoId:f.tecidoId||'',cons:+f.cons||0,consG:f.consG===''?'':+f.consG||0,extra:+f.extra||0,molL:+f.molL||0,molC:+f.molC||0,molLG:+f.molLG||0,molCG:+f.molCG||0,perda:+f.perda||0};delete d.id;
 if(form.querySelector('#fichaProp').checked)d.ficha=lerFicha(form,f.pmo,f.pfixo);else delete d.ficha;
-d.vit=lerVit(form);
 let ligar=false;
 if(!f.molId){delete d.mol;delete d.molId} // sem molde: quem manda é o consumo digitado. O molde solta o produto sozinho ao ser salvo (ligarProdutos)
 else if(f.molId!=='plt'){ // igual ao salvar do editor (molde.html ligarProdutos): produto ganha molId + mol, o molde lista o produto em produtoIds
