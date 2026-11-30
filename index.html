@@ -901,11 +901,11 @@ return;
 }
 setTimeout(()=>aviso('Se o e-mail corresponder a uma conta, um código foi gerado.'),100);
 await new Promise(r=>setTimeout(r,200));
-modal('Código de verificação',`<p>Informe o código recebido e a nova senha.</p><label>Código<input name="code" type="text" required maxlength="6" inputmode="numeric"></label><label>Nova senha<input name="newPassword" type="password" required minlength="8"></label>`,async form2=>{
+modal('Código de verificação',`<p>Informe o código recebido e a nova senha.</p><label>Código<input name="code" type="text" required maxlength="6" inputmode="numeric"></label><label>Nova senha<input name="newPassword" type="password" required minlength="10"></label>`,async form2=>{
 const code=String(form2.code||'').trim();
 const newPassword=String(form2.newPassword||'');
 if(!/^\d{6}$/.test(code))throw new Error('Código inválido.');
-if(newPassword.length<8)throw new Error('Senha muito curta.');
+{const fr=regrasSenha(newPassword);if(fr.length)throw new Error('A senha precisa ter '+fr.join(', ')+'.')}
 const res2=await fetch(SB_URL+'/functions/v1/confirm-password-code',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:JSON.stringify({email:address,code,newPassword})});
 const j=await res2.json().catch(()=>({}));
 if(!res2.ok)throw new Error(j.error||'Falha ao confirmar código.');
@@ -937,14 +937,15 @@ return 0;
 }
 function regrasSenha(s){
 const f=[];
-if(s.length<8)f.push('no mínimo 8 caracteres');
+if(s.length<10)f.push('no mínimo 10 caracteres');
+if(!/[a-zß-ÿ]/.test(s))f.push('uma letra minúscula');
 if(!/[A-ZÀ-Ý]/.test(s))f.push('uma letra maiúscula');
 if(!/[0-9]/.test(s))f.push('um número');
 if(!/[^A-Za-z0-9À-ÿ\s]/.test(s))f.push('um caractere especial (ex.: ! @ # $ %)');
 return f;
 }
 function trocarSenha(obrigatoria=Boolean(appProfile?.must_change_password)){
-modal(obrigatoria?'Crie sua senha pessoal':'Trocar senha',`<p>${obrigatoria?'Por segurança, troque a senha temporária antes de continuar.':'Escolha uma senha nova para sua conta.'}</p><label>Nova senha (mín. 8 caracteres, com letra maiúscula, número e caractere especial)<span class="pw"><input name="s1" type="password" minlength="8" required autocomplete="new-password">${olho()}</span></label><label>Repita a nova senha<span class="pw"><input name="s2" type="password" minlength="8" required autocomplete="new-password">${olho()}</span></label>`,
+modal(obrigatoria?'Crie sua senha pessoal':'Trocar senha',`<p>${obrigatoria?'Por segurança, troque a senha temporária antes de continuar.':'Escolha uma senha nova para sua conta.'}</p><label>Nova senha (mín. 10 caracteres, com letras maiúscula e minúscula, número e caractere especial)<span class="pw"><input name="s1" type="password" minlength="10" required autocomplete="new-password">${olho()}</span></label><label>Repita a nova senha<span class="pw"><input name="s2" type="password" minlength="10" required autocomplete="new-password">${olho()}</span></label>`,
 async f=>{
 if(f.s1!==f.s2)throw new Error('As senhas não conferem.');
 const fal=regrasSenha(f.s1);
