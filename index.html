@@ -448,6 +448,17 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .vp-med{min-width:0;font-size:13px;margin:10px 0}.vp-med th,.vp-med td{padding:4px 6px}
 .vp-vazio{color:var(--mut);margin:14px 0 0}
 @media (max-width:860px){.vit-wrap{grid-template-columns:1fr}.vit-prev{position:static;max-height:none}.vit-at{grid-template-columns:1fr}}
+/* Editar produto em passos + resumo ao vivo */
+.prod-wrap .vit-sec h4 small{font-weight:400;color:var(--mut)}
+.prod-wrap .r2>div{min-width:0}.prod-wrap input[type=file]{width:100%;max-width:100%;font-size:13px}
+.prod-calc{margin:10px 0 8px;border-top:1px dashed var(--bd);padding-top:8px}
+.prod-calc summary{cursor:pointer;font-weight:600;color:var(--ac);padding:4px 0}
+.pr-topo{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.pr-topo img,.pr-semfoto{width:56px;height:56px;object-fit:contain;background:#e4e4e2;border-radius:6px;mix-blend-mode:multiply;flex:none}
+.pr-topo b{display:block;font-size:20px}.pr-topo span{color:var(--mut)}
+.pr-tab{width:100%}.pr-tab td.ok{color:var(--ok);font-weight:700}.pr-tab td.aviso,.vp-ficha .aviso{color:var(--warn);font-weight:700}.pr-tab td.low{color:var(--bad);font-weight:700}
+.pr-meta{display:block;margin:-4px 0 10px;color:var(--mut)}
+.pr-nota{display:block;margin-top:10px;color:var(--mut)}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -1375,6 +1386,26 @@ return `<div class="bar">${campoBusca('Buscar por referência ou descrição')}$
  <p style="color:var(--mut)">Estoque hoje: <b>${S.produtos.reduce((a,x)=>a+tot(x),0)} peça(s)</b> · <b>${brl(S.produtos.reduce((a,x)=>a+valEst(x,g=>g?precoG(x):+x.preco||0),0))}</b> a preço de venda · ${brl(S.produtos.reduce((a,x)=>a+valEst(x,g=>custoP(x,g)),0))} de custo.</p>
  <p style="color:var(--mut)">A margem desconta imposto, despesas e a maior comissão cadastrada (${nf(comMax(),2)}%). Passe o mouse nela para ver a conta, ou abra a ficha técnica para o custo detalhado.</p>`;
 }
+// resumo ao vivo do Editar produto: preço, custo por peça e margem de cada grade contra a meta, tecido e molde
+function prodResumo(p,fm){const f=Object.fromEntries(new FormData(fm));
+const q={...p,tecidoId:f.tecidoId||'',cons:+f.cons||0,consG:f.consG===''?'':+f.consG||0,extra:+f.extra||0,custo:+f.custo||0};
+if(fm.querySelector('#fichaProp')&&fm.querySelector('#fichaProp').checked){try{q.ficha=lerFicha(fm,f.pmo,f.pfixo)}catch(e){}}else delete q.ficha;
+const alvo=+f.alvo||+fichaPad().alvo||0,linha=(g,preco)=>{const c=custoP(q,g),m=margem(c,+preco||0),pc=m.pct,cl=pc==null?'':pc<0?'low':alvo&&pc<alvo?'aviso':'ok';
+ return `<tr><td>${g?'G1–G4':'P–GG'}</td><td class="n">${+preco?brl(+preco):'—'}</td><td class="n">${brl(c)}</td><td class="n ${cl}">${pc==null?'—':nf(pc,1)+'%'}</td></tr>`};
+const t=mat(q.tecidoId),sel=fm.querySelector('[name=molId]'),mol=sel&&sel.value?sel.options[sel.selectedIndex].text:'';
+return `<div class="pr-topo">${p.imgF?`<img src="${imgUrl(p.imgF)}" alt="">`:'<span class="pr-semfoto"></span>'}<div><b>${esc(f.ref||'—')}</b><span>${esc(f.nome||'Sem descrição')}</span></div></div>
+<table class="keep vp-med pr-tab"><tr><th></th><th class="n">Preço</th><th class="n">Custo</th><th class="n">Margem</th></tr>${linha(false,f.preco)}${linha(true,f.precoG)}</table>
+<small class="pr-meta">Meta de margem: ${alvo?nf(alvo,0)+'%':'não definida'}${f.alvo?'':' (da fábrica)'}</small>
+<dl class="vp-ficha"><dt>Tecido</dt><dd>${t?esc(t.nome):'<span class="aviso">escolha o tecido</span>'}</dd>
+<dt>Consumo</dt><dd>${q.cons?nf(q.cons,3)+' m'+(q.consG!==''?' · G1–G4 '+nf(q.consG,3)+' m':''):'—'}</dd>
+<dt>Molde</dt><dd>${esc(mol||'Sem molde (consumo digitado)')}</dd>
+<dt>Ficha</dt><dd>${q.ficha?'própria':'padrão da fábrica'}</dd></dl>
+<small class="pr-nota">Valores estimados com o que está na tela; a lista atualiza ao salvar.</small>`}
+function prodResumoLiga(p){const d=$('#dlg'),fm=d.querySelector('form'),box=$('#prodres');if(!box)return;
+d.classList.add('dlg-vit');d.addEventListener('close',()=>d.classList.remove('dlg-vit'),{once:true});
+const at=()=>{try{box.innerHTML=prodResumo(p,fm)}catch(e){box.textContent='Resumo indisponível.'}};fm.addEventListener('input',at);fm.addEventListener('change',at);at();
+// escolher Importar PLT abre a parte de cálculo do molde, onde fica o arquivo
+const ms=fm.querySelector('[name=molId]');if(ms)ms.addEventListener('change',()=>{if(ms.value==='plt'){const dt=fm.querySelector('.prod-calc');if(dt)dt.open=true}})}
 async function fProd(id){
 const p=id?prod(id):{};
 pltMol=null;pltMolId=p.molId||'';
@@ -1385,23 +1416,24 @@ moldes.sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
 const campoFoto=k=>{const n=p['img'+k],lbl=k==='F'?'Frente':'Costas';
 return `<div style="flex:1"><small style="display:block;margin-bottom:4px">${lbl}</small>${n?`<img class="fmed" src="${imgUrl(n)}" alt="${lbl}">`:'<div class="fmed semfoto"></div>'}<input type="file" name="foto${k}" accept="image/*" style="margin-top:6px"><label style="display:${n?'flex':'none'};gap:6px;align-items:center;margin:4px 0 0;font-size:13px"><input type="checkbox" name="del${k}" style="width:auto;margin:0">Remover</label></div>`};
 modal(id?'Editar produto':'Novo produto',`
+<div class="vit-wrap prod-wrap"><div class="vit-campos"><section class="vit-sec"><h4><span>1</span>Identificação</h4>
  <div class="g2"><label>Referência<input name="ref" required inputmode="numeric" pattern="[0-9]+" title="Somente números" oninput="this.value=this.value.replace(/[^0-9]/g,'')" value="${esc(p.ref)}"></label>
  <label>Descrição<input name="nome" required placeholder="Short tactel" value="${esc(p.nome)}"></label>
- <label>Estoque mínimo (peças)<input name="min" type="number" min="0" value="${p.min??0}"></label>
- <label>Preço P ao GG (R$)<input name="preco" type="number" step="0.01" min="0" required value="${p.preco??''}"></label>
+ <label>Estoque mínimo (peças)<input name="min" type="number" min="0" value="${p.min??0}"></label></div></section>
+<section class="vit-sec"><h4><span>2</span>Preço e margem</h4><div class="g2"><label>Preço P ao GG (R$)<input name="preco" type="number" step="0.01" min="0" required value="${p.preco??''}"></label>
  <label>Preço G1 ao G4 (R$)<input name="precoG" type="number" step="0.01" min="0" required value="${p.precoG??p.preco??''}"></label>
  <label>Custo manual (R$)<input name="custo" type="number" step="0.01" min="0" value="${p.custo??''}" title="Usado só se o produto não tiver tecido na ficha técnica"></label>
  <label>Margem desejada (%)<input name="alvo" type="number" step="0.1" min="0" max="99" value="${p.alvo??''}" placeholder="${+fichaPad().alvo>0?'Meta da fábrica: '+nf(+fichaPad().alvo,0)+'%':'Ex.: 35'}" title="Deixe vazio para seguir a meta da fábrica, cadastrada na ficha padrão"></label></div>
- <fieldset style="border:1px solid var(--bd);border-radius:10px;padding:8px 12px;margin:8px 0"><legend style="padding:0 6px;font-weight:600">Fotos (opcional)</legend>
+</section><section class="vit-sec"><h4><span>3</span>Fotos <small>(opcional)</small></h4>
  <div class="r2" style="align-items:flex-start;margin:0">${campoFoto('F')}${campoFoto('C')}</div>
- <small>Reduzidas para 1200px e convertidas em JPEG antes de subir. Aparecem no catálogo do lojista.</small></fieldset>
- <fieldset style="border:1px solid var(--bd);border-radius:10px;padding:8px 12px;margin:8px 0"><legend style="padding:0 6px;font-weight:600">Ficha técnica</legend>
+ <small>Reduzidas para 1200px e convertidas em JPEG antes de subir. Aparecem no catálogo do lojista.</small></section>
+<section class="vit-sec"><h4><span>4</span>Tecido e consumo</h4>
   <label>Molde<select name="molId"><option value="">— sem molde: digito o consumo —</option>${moldes.map(m=>`<option value="${esc(m.id)}"${m.id===p.molId?' selected':''}>${esc(m.nome||'(sem nome)')}</option>`).join('')}<option value="plt"${!p.molId&&p.mol?' selected':''}>Importar PLT</option></select><small>Escolha um molde já criado para ligar a esta referência, ou deixe “sem molde” e digite o consumo de tecido abaixo. Crie moldes pelo menu “Moldes”; “Importar PLT” usa o arquivo de plotter escolhido abaixo.</small></label>
   <label>Tecido<select name="tecidoId" required><option value="">— escolha o tecido —</option>${S.materiais.filter(m=>m.tipo==='tecido').sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(m=>`<option value="${m.id}"${m.id===p.tecidoId?' selected':''}>${esc(m.nome)}${m.comp?' · '+esc(m.comp):''}${m.cor?' · '+esc(m.cor):''} (${brl4(matCusto(m))}/m)</option>`).join('')}</select></label>
  <div class="g2"><label>Consumo de tecido P–GG (m por peça)<input name="cons" type="number" step="0.001" min="0" value="${p.cons??''}"></label>
  <label>Consumo de tecido G1–G4 (m por peça)<input name="consG" type="number" step="0.001" min="0" value="${p.consG??''}" placeholder="igual ao P–GG"></label>
  <label>Custo extra (R$ por peça)<input name="extra" type="number" step="0.01" min="0" value="${p.extra??''}"></label></div>
- <p style="margin:10px 0 4px"><b>Consumo de tecido: escolha como calcular</b></p>
+ <details class="prod-calc"${!p.molId&&p.mol?' open':''}><summary>Calcular o consumo pelo molde (opcional)</summary>
  <button type="button" class="ghost" onclick="consMolde()">1) Calcular pelo molde escolhido acima</button>
  <div id="molcons"></div>
  <small style="display:block;margin:4px 0 8px">Usa o desenho real do molde, uma peça de cada tamanho, na largura do tecido. Ou preencha o tamanho do molde abaixo e use a estimativa.</small>
@@ -1415,8 +1447,9 @@ modal(id?'Editar produto':'Novo produto',`
  <label style="margin:10px 0 0">Molde digitalizado (.plt)<input type="file" name="plt" accept=".plt,.hgl,.hpgl" onchange="lerPlt(this.form)"></label>
  ${id?`<button type="button" class="ghost" onclick="window.open('molde.html?${p.molId?'id='+encodeURIComponent(p.molId):'produto='+encodeURIComponent(id)}','_blank')">Desenhar molde</button>`:''}
  <small>Arquivo de plotter em HP-GL, como os que saem do CAD ou da digitalização. O app separa os painéis, descarta piques e moldura, e calcula o consumo painel por painel.${molOrigem(p)==='editor'?' <b>Molde desenhado no editor: '+esc((p.mol&&p.mol.arq||'').replace(/^Molde: /,''))+'.</b> Importar um PLT desliga o produto desse molde.':p.mol?' <b>Este produto já tem molde: '+((p.mol.pecas||[]).length)+' painéis'+(p.mol.arq?' ('+esc(p.mol.arq)+')':'')+'.</b> Escolher outro arquivo substitui.':''}</small>
- <div id="pltprev"></div>
- <label style="display:flex;align-items:center;gap:8px;margin:10px 0 4px"><input type="checkbox" id="fichaProp" style="width:auto;margin:0" ${p.ficha?'checked':''} onchange="toggleFichaProp(this)">Esta referência tem ficha própria</label>
+ <div id="pltprev"></div></details></section>
+<section class="vit-sec"><h4><span>5</span>Aviamentos e mão de obra</h4>
+ <label style="display:flex;align-items:center;gap:8px;margin:0 0 4px"><input type="checkbox" id="fichaProp" style="width:auto;margin:0" ${p.ficha?'checked':''} onchange="toggleFichaProp(this)">Esta referência tem ficha própria</label>
  <small id="fichaPadMsg" style="display:${p.ficha?'none':'block'}">Os aviamentos, a mão de obra e o custo fixo vêm da ficha padrão (aba Matéria-prima). Marque acima para esta referência ter os seus.</small>
  <div id="fichaprop" style="display:${p.ficha?'':'none'}">
   <label>Aviamentos e quantidade por peça</label><div id="fitens">${(fichaDe(p).itens||[]).map(fichaLinha).join('')}</div>
@@ -1424,9 +1457,9 @@ modal(id?'Editar produto':'Novo produto',`
   <div class="g2" style="margin-top:10px"><label>Mão de obra (R$ por peça)<input name="pmo" type="number" step="0.01" min="0" value="${fichaDe(p).mo??''}"></label>
   <label>Custo fixo (R$ por peça)<input name="pfixo" type="number" step="0.01" min="0" value="${fichaDe(p).fixo??''}"></label></div>
   ${procsHtml(fichaDe(p))}
-  <small>Começa com uma cópia da ficha padrão. Ajuste o que difere nesta referência.</small></div></fieldset>
- ${id?`<p style="margin:14px 0 4px"><button type="button" class="ghost" onclick="dlg.close();setTimeout(()=>fVit('${id}'),50)">Editar página na vitrine</button> <small>Descrição, destaques, cores e medidas que aparecem na página pública do modelo.</small></p>`:''}
- <small>Quantidade em estoque: na aba Estoque, em “Entrada / ajuste”.</small>`,
+  <small>Começa com uma cópia da ficha padrão. Ajuste o que difere nesta referência.</small></div></section>
+ ${id?`<section class="vit-sec"><h4><span>6</span>Página na vitrine</h4><p style="margin:0 0 8px"><button type="button" class="ghost" onclick="dlg.close();setTimeout(()=>fVit('${id}'),50)">Editar página na vitrine</button> <small>Descrição, destaques, cores e medidas que aparecem na página pública do modelo.</small></p></section>`:''}
+ <small>Quantidade em estoque: na aba Estoque, em “Entrada / ajuste”.</small></div><aside class="vit-prev"><p class="vp-tit">Resumo</p><div id="prodres"></div></aside></div>`,
 async(f,form)=>{
 // sem grade de estoque aqui: o {...p} preserva o est que já existe
 const d={...p,ref:f.ref,nome:f.nome,min:+f.min||0,custo:+f.custo||0,alvo:+f.alvo||0,preco:+f.preco||0,precoG:+f.precoG||0,tecidoId:f.tecidoId||'',cons:+f.cons||0,consG:f.consG===''?'':+f.consG||0,extra:+f.extra||0,molL:+f.molL||0,molC:+f.molC||0,molLG:+f.molLG||0,molCG:+f.molCG||0,perda:+f.perda||0};delete d.id;
@@ -1472,6 +1505,7 @@ if(!u||!u.length)throw new Error('sem permissão para salvar o molde'); // updat
 }
 }catch(e){setTimeout(()=>aviso('Produto salvo, mas o molde não registrou este produto nas Referências: '+ptErro(e)+'. Abra o molde e marque o produto.'),100)}
 });
+prodResumoLiga(p);
 }
 
 const brl4=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:4});
