@@ -810,43 +810,11 @@ $('#login-list-note').hidden=false;
 select.focus();
 }
 async function atualizaLoginPerfil(perfil){
-const manual=$('#login-usuario-manual'),input=$('#login-usuario-texto'),wrap=$('#login-conta-wrap'),select=$('#login-conta'),note=$('#login-list-note');
-$('#recovery-button').hidden=perfil!=='admin';
-const seq=++loginOptionsSeq;
-if(perfil==='admin'){
-manual.hidden=false;input.disabled=false;input.required=true;
-wrap.hidden=true;select.hidden=false;$('#login-conta-selecionado').hidden=true;select.disabled=true;select.required=false;select.value='';
-note.hidden=true;return
-}
-manual.hidden=true;input.disabled=true;input.required=false;input.value='';
-wrap.hidden=false;select.hidden=false;$('#login-conta-selecionado').hidden=true;select.disabled=true;select.required=true;
-select.innerHTML='<option value="">Carregando cadastros…</option>';
-note.hidden=false;note.textContent='Carregando cadastros…';
-const {data,error}=await sb.rpc('login_options',{p_role:perfil});
-if(seq!==loginOptionsSeq||$('#login-perfil')?.value!==perfil)return;
-select.innerHTML='';
-if(error){
-select.disabled=true;select.innerHTML='<option value="">Lista indisponível</option>';
-note.textContent='Não foi possível carregar os cadastros. Tente novamente.';
-return
-}
-if(!Array.isArray(data)||data.length===0){
-select.disabled=true;select.innerHTML='<option value="">Nenhum cadastro encontrado</option>';
-note.textContent='Não há cadastros disponíveis para esse perfil.';
-return
-}
-const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Selecione seu cadastro';select.appendChild(placeholder);
-data.forEach(row=>{
-const option=document.createElement('option');
-option.value=row.username;
-option.textContent=(row.display_name||row.username)+(row.access_ready?'':' — acesso não ativo');
-option.dataset.accessReady=String(Boolean(row.access_ready));
-select.appendChild(option)
-});
-select.size=Math.min(6,data.length+1);select.disabled=false;
-note.textContent=data.some(row=>!row.access_ready)
-?'Apenas contas ativadas pelo administrador podem entrar no sistema.'
-:'Selecione seu cadastro para preencher o usuário de acesso.';
+// todos digitam o usuário: a lista pública de cadastros (login_options) foi aposentada por segurança
+const manual=$('#login-usuario-manual'),input=$('#login-usuario-texto'),wrap=$('#login-conta-wrap'),select=$('#login-conta');
+$('#recovery-button').hidden=perfil!=='admin';++loginOptionsSeq;
+manual.hidden=false;input.disabled=false;input.required=true;input.placeholder=perfil==='admin'?'usuário ou e-mail':'seu usuário (sem @)';
+wrap.hidden=true;$('#login-conta-selecionado').hidden=true;select.disabled=true;select.required=false;select.value='';$('#login-list-note').hidden=true;
 }
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&db)sessaoExpirada()});
 function sbDb(){
@@ -888,11 +856,6 @@ e.preventDefault();
 const f=new FormData(e.target),m=$('#loginmsg');m.textContent='Entrando…';
 const perfil=String(f.get('perfil')||'');
 if(!PERFIS[perfil]){m.textContent='Escolha o tipo de acesso.';return}
-if(perfil!=='admin'){
-const selected=$('#login-conta')?.selectedOptions?.[0];
-if(!selected||!selected.value){m.textContent='Selecione seu cadastro.';return}
-if(selected.dataset.accessReady!=='true'){m.textContent='Este pré-cadastro ainda não tem acesso de login ativo. Peça ao administrador para ativar a conta.';return}
-}
 const usu=String(f.get('usuario')||'').trim().toLowerCase();
 if(!usu||/\s/.test(usu)||(perfil!=='admin'&&usu.includes('@'))){m.textContent=perfil==='admin'?'Digite seu usuário ou e-mail.':'Digite só o nome de usuário (sem @ e sem espaços).';return}
 if(!loginCaptchaToken && !IS_DEV){m.textContent='Conclua a verificação de segurança antes de entrar.';return}
