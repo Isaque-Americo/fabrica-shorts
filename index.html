@@ -1859,7 +1859,7 @@ try{const payload=await error.context?.json();if(payload?.error)return payload.e
 return error?.message||'Falha ao comunicar com o servidor.'
 }
 function senhaInicial(u,pw){
-modal('Conta ativada',`<p>Envie estes dados ao titular. <b>A senha não aparece de novo</b>; se perder, desative e ative a conta outra vez.</p><dl class="vp-ficha"><dt>Usuário</dt><dd>${esc(u)}</dd><dt>Senha inicial</dt><dd class="num" style="font-size:22px;user-select:all">${esc(pw)}</dd></dl><p class="mut">No primeiro acesso ele será obrigado a criar uma senha pessoal.</p><button type="button" class="ghost sm" onclick="navigator.clipboard?.writeText(this.dataset.t).then(()=>this.textContent='Copiado ✓')" data-t="${esc('Usuário: '+u+'\nSenha inicial: '+pw)}">Copiar usuário e senha</button>`,async()=>{});
+modal('Conta ativada',`<p>Envie estes dados ao titular. <b>A senha não aparece de novo</b>; se perder, desative e ative a conta outra vez.</p><dl class="vp-ficha"><dt>Usuário</dt><dd>${esc(u)}</dd><dt>Senha inicial</dt><dd style="font:600 22px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;text-transform:none;user-select:all">${esc(pw)}</dd></dl><p class="mut">No primeiro acesso ele será obrigado a criar uma senha pessoal.</p><button type="button" class="ghost sm" onclick="navigator.clipboard?.writeText(this.dataset.t).then(()=>this.textContent='Copiado ✓')" data-t="${esc('Usuário: '+u+'\nSenha inicial: '+pw)}">Copiar usuário e senha</button>`,async()=>{});
 const d=$('#dlg');d.querySelector('.row.end .ghost')?.remove();const ok=d.querySelector('.row.end .pri');if(ok)ok.textContent='Já anotei';
 }
 async function decidirAcesso(username,action){
