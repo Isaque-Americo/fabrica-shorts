@@ -337,6 +337,98 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .lp-hero .lp-acoes .lp-bt{flex:1 1 100%;min-height:52px;padding:0 18px;font-size:16px}
 .lp-bar .lp-in{min-height:56px}
 }
+/* modelos: foto grande sem moldura, nome e referência embaixo (sem preço), contagem e ordenação */
+.lp-grade{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:36px clamp(12px,1.6vw,20px)}
+.lp-card{border:0;border-radius:0;background:transparent}
+.lp-ft{background:#ececea;overflow:hidden}
+.lp-ft img{transition:opacity 260ms var(--eo),filter 260ms var(--eo),transform 700ms var(--eo)}
+@media (hover:hover) and (pointer:fine){.lp-card:hover{border-color:transparent}.lp-card:hover .lp-ft img{transform:scale(1.04)}}
+.lp-txt{padding:12px 2px 0}
+.lp-txt strong{font-family:var(--font-ui);font-size:16px;font-weight:600;line-height:1.3;text-transform:none}
+.lp-txt .nm{margin-top:3px;font-size:13px}
+.lp-qtd{color:var(--mut);font-size:.45em;vertical-align:middle;letter-spacing:0}
+.lp-ord{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut)}
+.lp-ord select{width:auto;border:1px solid var(--bd);border-radius:999px;padding:9px 14px;background:var(--card);color:var(--tx);font:inherit;font-weight:600}
+@media (max-width:560px){.lp-grade{gap:24px 10px}.lp-txt strong{font-size:14px}}
+/* página do modelo */
+.pm{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.pm-in{flex:1;padding-top:20px;padding-bottom:64px}
+.pm-volta{border:0;background:none;color:var(--mut);font:inherit;font-size:14px;cursor:pointer;padding:8px 0;margin-bottom:12px}
+.pm-volta:hover{color:var(--tx)}
+.pm-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.pm-gal{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pm-gal figure{margin:0;aspect-ratio:3/4;background:#ececea;overflow:hidden}
+.pm-gal img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply}
+.pm-info{position:sticky;top:88px}
+.pm-info h1{margin:0;font-size:clamp(26px,3vw,34px);line-height:1.15;color:var(--hd)}
+.pm-ref{margin:6px 0 0;color:var(--mut);font-size:14px}
+.pm-rot{margin:28px 0 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.pm-tams{display:flex;flex-wrap:wrap;gap:8px}
+.pm-tams span{min-width:44px;height:44px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bd);border-radius:999px;background:var(--card);font-weight:600;font-size:14px}
+.pm-acoes{display:flex;flex-direction:column;gap:10px;margin-top:28px}
+.pm-acoes .lp-bt{min-height:56px;font-size:16px}
+.pm-nota{margin:14px 0 0;color:var(--mut);font-size:13px}
+.lp-card[data-ref]{cursor:pointer}
+@media (max-width:760px){.pm-grid{grid-template-columns:1fr}.pm-gal{grid-template-columns:1fr 1fr;gap:6px}.pm-info{position:static}}
+/* página do modelo: zoom, grades de tamanho, carrossel e barra fixa no celular */
+.pm-foto{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.pm-sub{margin:14px 0 8px;font-size:13px;color:var(--mut)}.pm-rot+.pm-sub{margin-top:0}
+.pm-zoom{width:min(980px,96vw);max-width:96vw;max-height:94dvh;padding:16px;background:#0e0e0f;border:0;border-radius:var(--r-lg);color:#fff}
+.pm-zoom::backdrop{background:rgba(0,0,0,.75)}
+.pm-zoom img#pm-z-img{display:block;width:100%;max-height:78dvh;object-fit:contain;background:#ececea;border-radius:var(--r)}
+.pm-z-fecha{position:absolute;top:22px;right:22px;z-index:1;width:40px;height:40px;border-radius:999px;border:0;background:#0e0e0f;color:#fff;font-size:18px;cursor:pointer}
+.pm-z-mini{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.pm-z-mini button{width:60px;aspect-ratio:3/4;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:#ececea;cursor:pointer}
+.pm-z-mini button[aria-current="true"]{border-color:var(--laranja)}
+.pm-z-mini img{width:100%;height:100%;object-fit:cover;display:block}
+.pm-fixa{display:none}
+@media (max-width:760px){
+.pm-gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+.pm-gal::-webkit-scrollbar{display:none}
+.pm-gal figure{flex:0 0 86%;scroll-snap-align:center}
+.pm{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.pm-fixa{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--ink)}
+.pm-fixa .lp-bt{width:100%;min-height:52px;font-size:16px}
+.pm-acoes{display:none}
+}
+/* página do modelo no estilo de loja esportiva: foto grande + miniaturas, título condensado, tamanhos em blocos, botão retangular */
+.pm-grid{grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:clamp(28px,5vw,72px)}
+.pm-gal{display:block;margin:0;padding:0;overflow:visible}
+.pm-principal{margin:0;aspect-ratio:1/1;background:#e4e4e2;overflow:hidden}
+.pm-principal img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply}
+.pm-minis{display:flex;gap:10px;margin-top:10px}
+.pm-minis button{width:76px;aspect-ratio:1/1;padding:0;border:2px solid transparent;background:#e4e4e2;cursor:pointer;overflow:hidden}
+.pm-minis button[aria-current="true"]{border-color:var(--ink)}
+.pm-minis img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;display:block}
+.pm-info h1.disp{font-size:clamp(32px,3.4vw,44px);line-height:.98;letter-spacing:.005em}
+.pm-ref{margin-top:10px;font-size:13px;letter-spacing:.06em}
+.pm-linha{border:0;border-top:1px solid var(--ink);margin:22px 0}
+.pm-rot{margin:0 0 10px;font-size:11px;letter-spacing:.22em}
+.pm-sub{margin:12px 0 8px;font-size:12px}
+.pm-tams{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pm-tams span{min-width:0;height:50px;border:0;border-radius:2px;background:#ececea;font-family:var(--font-disp);font-weight:800;font-size:19px;letter-spacing:.02em}
+.pm-acoes{display:flex;flex-direction:column;gap:10px;margin-top:0}
+.pm-cta{min-height:58px;border:0;border-radius:2px;background:var(--ink);color:#fff;font-family:var(--font-disp);font-weight:800;font-size:22px;letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
+.pm-cta2{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+@media (hover:hover) and (pointer:fine){.pm-cta:hover{background:#26262a}.pm-cta2:hover{background:var(--ink);color:#fff}}
+@media (max-width:760px){.pm-grid{grid-template-columns:1fr}.pm-gal{display:block;margin:0;padding:0}.pm-principal{margin:0 -16px}.pm-minis{margin-top:8px}.pm-acoes{display:none}}
+/* página do modelo: destaques, cores, tabela de medidas e blocos de descrição/ficha */
+.pm-gal{position:relative}
+.pm-atrs{list-style:none;margin:18px 0 0;padding:0;display:flex;gap:28px;flex-wrap:wrap}
+.pm-atrs li{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mut);font-size:13px;text-align:center;max-width:110px}
+.pm-atrs svg{width:28px;height:28px;color:var(--tx)}
+.pm-cores{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.pm-cores span{padding:8px 14px;background:#ececea;border-radius:2px;font-size:14px;font-weight:600}
+.pm-medbox{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:18px;padding:14px 16px;border:0;border-radius:2px;background:#ececea;font:inherit;text-align:left;cursor:pointer;color:var(--tx)}
+.pm-medbox:disabled{cursor:default}
+.pm-medbox span>b{display:block}.pm-medbox small{color:var(--mut)}
+.pm-medbox i{font-style:normal;font-size:12px;letter-spacing:.18em;text-transform:uppercase;border-bottom:1px solid currentColor}
+.pm-detalhes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:clamp(24px,4vw,56px);margin-top:clamp(40px,6vw,72px);padding-top:32px;border-top:1px solid var(--ink)}
+.pm-detalhes h2{margin:0 0 12px;font-size:24px}
+.pm-detalhes p{margin:0;max-width:62ch;line-height:1.6}
+.pm-detalhes dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 20px;margin:0}
+.pm-detalhes dt{color:var(--mut)}.pm-detalhes dd{margin:0;font-weight:600}
+.pm-medd h3{margin:0 0 12px;font-size:24px}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -492,11 +584,77 @@ if(topo){topo.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')retu
  if(!raf)raf=requestAnimationFrame(passo)},sig);
  topo.addEventListener('pointerleave',()=>{lx=null;if(!raf)raf=requestAnimationFrame(passo)},sig)}
 }
+// página do modelo na vitrine: campos opcionais guardados em produto.vit (em branco não aparecem na página)
+const VIT_MED=[['cintura','Cintura'],['quadril','Quadril'],['comprimento','Comprimento']];
+function vitCampos(v){const m=v.medidas||{},at=v.atributos||[];
+return `<fieldset><legend>Página do modelo na vitrine (opcional)</legend>
+<small style="display:block;margin-bottom:8px">Aparece na página pública do modelo. Campo em branco não aparece.</small>
+<label>Descrição para o cliente<textarea name="vit_desc" placeholder="Ex.: short leve, de secagem rápida, para treino e dia a dia.">${esc(v.desc||'')}</textarea></label>
+<div class="g2"><label>Tecido (como aparece na vitrine)<input name="vit_tecido" value="${esc(v.tecido||'')}" placeholder="Dry-fit"></label>
+<label>Composição<input name="vit_comp" value="${esc(v.comp||'')}" placeholder="100% poliéster"></label>
+<label>Modelagem<input name="vit_modelagem" value="${esc(v.modelagem||'')}" placeholder="Regular"></label>
+<label>Modelo veste<select name="vit_veste"><option value="">—</option>${SZ.map(t=>`<option${t===v.veste?' selected':''}>${t}</option>`).join('')}</select></label></div>
+<label>Cuidados de lavagem<input name="vit_cuidados" value="${esc(v.cuidados||'')}" placeholder="Lavar à mão, não usar alvejante"></label>
+<label>Cores disponíveis (separadas por vírgula)<input name="vit_cores" value="${esc((v.cores||[]).join(', '))}" placeholder="Preto, Chumbo, Azul-marinho"></label>
+<label style="margin-bottom:4px">Destaques (até 3)</label><div class="g2">${[0,1,2].map(i=>`<input name="vit_at${i}" value="${esc(at[i]||'')}" placeholder="${['Secagem rápida','Tecido leve','Respirável'][i]}" style="margin-bottom:8px">`).join('')}</div>
+<label style="margin-bottom:4px">Tabela de medidas (cm)</label><div class="tw"><table class="keep gr"><tr><th></th>${SZ.map(t=>`<th>${t}</th>`).join('')}</tr>
+${VIT_MED.map(([k,r])=>`<tr><td>${r}</td>${SZ.map(t=>`<td><input class="qi" name="vm_${k}_${t}" inputmode="decimal" value="${esc((m[k]||{})[t]??'')}"></td>`).join('')}</tr>`).join('')}</table></div></fieldset>`}
+function lerVit(form){const g=n=>((form.elements[n]||{}).value||'').trim(),v={};
+[['desc','vit_desc'],['tecido','vit_tecido'],['comp','vit_comp'],['modelagem','vit_modelagem'],['veste','vit_veste'],['cuidados','vit_cuidados']].forEach(([k,n])=>{const x=g(n);if(x)v[k]=x});
+const cores=g('vit_cores').split(',').map(s=>s.trim()).filter(Boolean);if(cores.length)v.cores=cores;
+const at=[0,1,2].map(i=>g('vit_at'+i)).filter(Boolean);if(at.length)v.atributos=at;
+const med={};VIT_MED.forEach(([k])=>SZ.forEach(t=>{const x=g(`vm_${k}_${t}`);if(x)(med[k]=med[k]||{})[t]=x}));if(Object.keys(med).length)v.medidas=med;
+return v}
+// página de cada modelo: galeria à esquerda, informações à direita. Sem preço (só depois do login).
+// Endereço próprio (#modelo/REF): a seta de voltar do navegador volta para a lista na mesma altura.
+// ícone simples para cada destaque, pela palavra-chave; sem correspondência usa um visto
+function iconeAtr(a){const s=a.toLowerCase(),d=/sec|água|agua|suor/.test(s)?'M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z':/leve|pena|folha/.test(s)?'M5 19C5 10 11 5 20 4c-1 9-6 15-15 15zM5 19l8-8':/respir|vent|ar /.test(s+' ')?'M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8':/elást|elast|stretch|flex/.test(s)?'M4 12h16M7 8l-3 4 3 4M17 8l3 4-3 4':'M5 12l5 5 9-10';
+return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+async function mostraModelo(ref,daHist){
+if(!daHist){window.__lpY=scrollY;history.pushState({tela:'modelo',ref},'','#modelo/'+encodeURIComponent(ref))}
+$('#auth-actions').style.display='none';const shell=document.getElementById('app-shell');if(shell)shell.style.display='none';
+if(window.__lpAc)window.__lpAc.abort();
+const volta="if(history.state&&history.state.tela==='modelo'){history.back()}else{mostraVitrine()}";
+document.getElementById('login-container').innerHTML=`<div class="pm">
+<header class="lp-bar"><div class="lp-in"><div class="marca"><b class="num">OUTLINE</b></div><span class="lp-sp"></span><button class="lp-bt claro" type="button" onclick="mostraLogin()">Entrar</button></div></header>
+<main class="lp-in pm-in"><button type="button" class="pm-volta" onclick="${volta}">← Todos os modelos</button>
+<div class="pm-grid"><div class="pm-gal" id="pm-gal"></div><div class="pm-info" id="pm-info"><p class="lp-vazio">Carregando…</p></div></div></main>
+<footer class="lp-rod"><div class="lp-in"><b class="num">OUTLINE</b><span>Outline Confecção</span></div></footer><div class="pm-fixa"><button class="lp-bt claro" type="button" onclick="mostraLogin('','lojista')">Entrar para ver preço e pedir</button></div><dialog class="pm-zoom" id="pm-zoom" aria-label="Fotos ampliadas"><button type="button" class="pm-z-fecha" aria-label="Fechar" onclick="this.closest('dialog').close()">✕</button><img id="pm-z-img" alt=""><div class="pm-z-mini" id="pm-z-mini"></div></dialog></div>`;
+scrollTo(0,0);
+let p=null;
+// tenta com os detalhes (vit); se a vista do banco ainda não tiver essa coluna, segue sem eles
+{const r=await sb.from('vitrine').select('ref,nome,img_frente,img_costas,vit').eq('ref',ref).maybeSingle();if(!r.error)p=r.data;else{const r2=await sb.from('vitrine').select('ref,nome,img_frente,img_costas').eq('ref',ref).maybeSingle();p=r2.data}}
+if(!p)p=(window.__lpModelos||[]).find(x=>x.ref===ref)||null;
+const gal=document.getElementById('pm-gal'),info=document.getElementById('pm-info');if(!gal)return;
+if(!p){info.innerHTML='<p class="lp-vazio">Modelo não encontrado.</p>';return}
+const fotos=[[p.img_frente,'frente'],[p.img_costas,'costas']].filter(f=>f[0]);
+// foto principal grande + miniaturas para trocar (frente/costas); clicar na principal abre o zoom
+gal.innerHTML=fotos.length?`<figure class="pm-principal"><button type="button" class="pm-foto" data-i="0" aria-label="Ampliar foto"><img id="pm-img" src="${imgUrl(fotos[0][0])}" alt="${esc(p.nome)}, ${fotos[0][1]}"></button></figure>`+
+(fotos.length>1?`<div class="pm-minis">${fotos.map(([f,l],i)=>`<button type="button" data-m="${i}" aria-label="Ver foto de ${l}" aria-current="${i===0}"><img src="${imgUrl(f)}" alt=""></button>`).join('')}</div>`:''):'<figure class="pm-principal semfoto"></figure>';
+gal.addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(!m)return;const i=+m.dataset.m,img=document.getElementById('pm-img');img.src=imgUrl(fotos[i][0]);img.alt=`${p.nome}, ${fotos[i][1]}`;img.closest('.pm-foto').dataset.i=i;gal.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-current',b===m))});
+// zoom: clicar numa foto abre a foto grande, com miniaturas para trocar; Esc ou ✕ fecha
+const zd=document.getElementById('pm-zoom'),zi=document.getElementById('pm-z-img'),zm=document.getElementById('pm-z-mini');
+const mostraZ=i=>{zi.src=imgUrl(fotos[i][0]);zi.alt=`${p.nome}, ${fotos[i][1]}`;zm.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',j===i?'true':'false'))};
+zm.innerHTML=fotos.length>1?fotos.map(([f,l],i)=>`<button type="button" data-i="${i}" aria-label="Foto de ${l}"><img src="${imgUrl(f)}" alt=""></button>`).join(''):'';
+zm.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)mostraZ(+b.dataset.i)};
+gal.onclick=e=>{const b=e.target.closest('.pm-foto');if(b&&zd.showModal){mostraZ(+b.dataset.i);zd.showModal()}};
+const v=p.vit||{},med=v.medidas||{},temMed=Object.keys(med).length>0;
+if((v.atributos||[]).length)gal.insertAdjacentHTML('beforeend',`<ul class="pm-atrs">${v.atributos.map(a=>`<li>${iconeAtr(a)}<span>${esc(a)}</span></li>`).join('')}</ul>`);
+info.innerHTML=`<h1 class="disp">${esc(p.nome)}</h1><p class="pm-ref">Ref. ${esc(p.ref)}</p><hr class="pm-linha">${(v.cores||[]).length?`<p class="pm-rot">Cores</p><div class="pm-cores">${v.cores.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
+<p class="pm-rot">Tamanhos</p><p class="pm-sub">Grade P a GG</p><div class="pm-tams">${SZ.slice(0,4).map(t=>`<span>${t}</span>`).join('')}</div><p class="pm-sub">Grade G1 a G4</p><div class="pm-tams">${SZ.slice(4).map(t=>`<span>${t}</span>`).join('')}</div>
+${temMed||v.veste?`<button type="button" class="pm-medbox" ${temMed?'onclick="document.getElementById(\'pm-med\').showModal()"':'disabled'}><span><b>Tabela de medidas</b>${v.veste?`<small>Modelo veste <b>${esc(v.veste)}</b></small>`:''}</span>${temMed?'<i>Ver tabela</i>':''}</button>`:''}<hr class="pm-linha"><div class="pm-acoes"><button class="pm-cta" type="button" onclick="mostraLogin('','lojista')">Entrar para pedir</button><button class="pm-cta pm-cta2" type="button" onclick="mostraLogin('','representante')">Sou representante</button></div>
+<p class="pm-nota">Preços, grade e pedido ficam disponíveis depois de entrar.</p>`;
+// blocos de largura total abaixo: descrição e ficha técnica; e a janela da tabela de medidas
+const ficha=[['Tecido',v.tecido],['Composição',v.comp],['Modelagem',v.modelagem],['Cuidados',v.cuidados]].filter(x=>x[1]);
+const bl=document.querySelector('.pm-in');if(v.desc||ficha.length)bl.insertAdjacentHTML('beforeend',`<section class="pm-detalhes">${v.desc?`<div><h2 class="disp">Descrição</h2><p>${esc(v.desc).replace(/\n/g,'<br>')}</p></div>`:''}${ficha.length?`<div><h2 class="disp">Ficha técnica</h2><dl>${ficha.map(([k,x])=>`<dt>${k}</dt><dd>${esc(x)}</dd>`).join('')}</dl></div>`:''}</section>`);
+if(temMed){const ts=SZ.filter(t=>VIT_MED.some(([k])=>(med[k]||{})[t]));bl.insertAdjacentHTML('beforeend',`<dialog class="pm-medd" id="pm-med"><h3 class="disp">Tabela de medidas (cm)</h3><div class="tw"><table class="keep"><tr><th></th>${ts.map(t=>`<th class="n">${t}</th>`).join('')}</tr>${VIT_MED.filter(([k])=>med[k]).map(([k,r])=>`<tr><td>${r}</td>${ts.map(t=>`<td class="n">${esc((med[k]||{})[t]||'—')}</td>`).join('')}</tr>`).join('')}</table></div>${v.veste?`<p class="pm-nota">Modelo das fotos veste ${esc(v.veste)}.</p>`:''}<div class="row end"><button type="button" class="pri" onclick="this.closest('dialog').close()">Fechar</button></div></dialog>`)}
+}
 // vitrine pública: lê a vista "vitrine" (só ref, nome, preço e fotos). Custo, estoque e margem seguem trancados em docs.
 // histórico entre vitrine e login: ir para o login cria uma entrada (#entrar), então a seta de voltar do navegador
 // (e o gesto de voltar no celular) leva de volta à vitrine. Dentro do app logado a seta não troca de tela.
 addEventListener('popstate',e=>{const sh=document.getElementById('app-shell');if(sh&&sh.style.display!=='none')return;
  if(location.hash==='#entrar'){if(!document.querySelector('.lg'))mostraLogin('',(e.state&&e.state.perfil)||'admin',true)}
+ else if(location.hash.startsWith('#modelo/'))mostraModelo(decodeURIComponent(location.hash.slice(8)),true)
  else if(!document.querySelector('.lp'))mostraVitrine(true)});
 async function mostraVitrine(daHist){
 if(!daHist&&location.hash==='#entrar'){if(history.state&&history.state.tela==='login'){history.back();return}history.replaceState(null,'',location.pathname+location.search)}
@@ -521,16 +679,16 @@ document.getElementById('login-container').innerHTML=`<div class="lp">
 <section class="lp-passos"><div class="lp-in">
 <h2 class="disp">Pedido em <span>3 passos.</span></h2>
 <ol>
-<li><b class="num">01</b><strong>Veja os modelos</strong><p>Foto de frente e de costas, com o preço por peça.</p></li>
+<li><b class="num">01</b><strong>Veja os modelos</strong><p>Foto de frente e de costas de cada modelo.</p></li>
 <li><b class="num">02</b><strong>Monte a grade</strong><p>Quantidades do P ao GG e do G1 ao G4.</p></li>
 <li><b class="num">03</b><strong>Feche o pedido</strong><p>Envie para a fábrica e acompanhe até a entrega.</p></li>
 </ol>
 </div></section>
 <section class="lp-sec"><div class="lp-in">
-<div class="lp-sec-top"><h2 class="disp">Modelos</h2><small id="lp-conta">preço por peça</small></div>
+<div class="lp-sec-top"><h2 class="disp">Modelos <span id="lp-conta" class="lp-qtd"></span></h2><label class="lp-ord">Ordenar por <select id="lp-ord"><option value="ref">Referência</option><option value="nome">Nome (A–Z)</option></select></label></div>
 <div class="lp-grade" id="lp-grade"><p class="lp-vazio">Carregando os modelos…</p></div>
 </div></section>
-<footer class="lp-rod"><div class="lp-in"><b class="num">OUTLINE</b><span>Outline Confecção · preço por peça, sujeito a alteração</span></div></footer>
+<footer class="lp-rod"><div class="lp-in"><b class="num">OUTLINE</b><span>Outline Confecção</span></div></footer>
 </div>`;
 const logo=document.querySelector('.lp-logo');
 ligaLogo(logo);
@@ -539,19 +697,25 @@ if(!('IntersectionObserver' in window))entra();
 else{const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){entra();io.disconnect()}},{threshold:.35});io.observe(logo)}
 // 3 passos: em ciclo enquanto a faixa está na tela (pausa fora dela); em movimento reduzido fica tudo parado e visível
 {const ps=document.querySelector('.lp-passos');if(ps&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){ps.classList.add('anima');const io2=new IntersectionObserver(es=>{ps.classList.toggle('vivo',es.some(x=>x.isIntersecting))},{threshold:.4});io2.observe(ps.querySelector('ol'))}}
-const {data,error}=await sb.from('vitrine').select('ref,nome,preco,preco_g,img_frente,img_costas').order('ref');
+const {data,error}=await sb.from('vitrine').select('ref,nome,img_frente,img_costas').order('ref');
 const g=document.getElementById('lp-grade');
 if(!g)return; // o visitante já clicou em Entrar enquanto carregava
 if(error){console.error(error);g.innerHTML='<p class="lp-vazio">Não consegui carregar os modelos agora. Atualize a página.</p>';return}
 if(!data||!data.length){g.innerHTML='<p class="lp-vazio">Nenhum modelo cadastrado ainda.</p>';return}
-$('#lp-conta').textContent=`${data.length} ${data.length===1?'modelo':'modelos'} · preço por peça`;
-g.innerHTML=data.map((p,i)=>`<article class="lp-card" style="animation-delay:${Math.min(i,12)*50}ms">
+// preço não aparece na vitrine pública: só depois do login
+$('#lp-conta').textContent=`(${data.length})`;
+const desenha=lst=>{g.innerHTML=lst.map((p,i)=>`<article class="lp-card" data-ref="${esc(p.ref)}" tabindex="0" role="link" aria-label="${esc(p.nome)}, ver detalhes" style="animation-delay:${Math.min(i,12)*50}ms">
 <div class="lp-ft">${p.img_frente?`<img class="frente" src="${imgUrl(p.img_frente)}" alt="${esc(p.nome)}, frente" loading="lazy">`:'<div class="semfoto" style="position:absolute;inset:0"></div>'}${p.img_frente&&p.img_costas?`<img class="verso" src="${imgUrl(p.img_costas)}" alt="" loading="lazy">`:''}</div>
-<div class="lp-txt"><strong class="num">${esc(p.ref)}</strong><span class="nm">${esc(p.nome)}</span><small><span><i>P–GG</i> ${brl(p.preco)}</span><span><i>G1–G4</i> ${brl(p.preco_g)}</span></small></div>
-</article>`).join('');
+<div class="lp-txt"><strong>${esc(p.nome)}</strong><span class="nm">Ref. ${esc(p.ref)}</span></div>
+</article>`).join('')};
+window.__lpModelos=data;desenha(data);
+if(daHist&&window.__lpY){requestAnimationFrame(()=>scrollTo(0,window.__lpY))}
+g.onclick=e=>{const c=e.target.closest('.lp-card[data-ref]');if(c)mostraModelo(c.dataset.ref)};
+g.onkeydown=e=>{const c=e.target.closest('.lp-card[data-ref]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();mostraModelo(c.dataset.ref)}};
+$('#lp-ord').addEventListener('change',e=>{const k=e.target.value;desenha([...data].sort((a,b)=>String(a[k]||'').localeCompare(String(b[k]||''),'pt-BR',{numeric:true})))});
 }
 function mostraLogin(msg,perfil='admin',daHist){
-if(!daHist&&document.querySelector('.lp')&&location.hash!=='#entrar')history.pushState({tela:'login',perfil},'','#entrar');
+if(!daHist&&document.querySelector('.lp,.pm')&&location.hash!=='#entrar')history.pushState({tela:'login',perfil},'','#entrar');
 $('#auth-actions').style.display='none';
 const shell=document.getElementById('app-shell');
 if(shell) shell.style.display='none';
@@ -859,7 +1023,7 @@ const pedDesatual=o=>['Pendente','Aprovado','Faturado'].includes(o.status)&&(o.i
 (async()=>{
 const {data:{session}}=await sb.auth.getSession();
 const {data:{user}}=session?await sb.auth.getUser():{data:{}};
-if(!session||!user){if(session)await sb.auth.signOut({scope:'local'});location.hash==='#entrar'?mostraLogin():mostraVitrine();return}
+if(!session||!user){if(session)await sb.auth.signOut({scope:'local'});location.hash==='#entrar'?mostraLogin():location.hash.startsWith('#modelo/')?mostraModelo(decodeURIComponent(location.hash.slice(8)),true):mostraVitrine();return}
 const {data:profile,error:profileError}=await sb.from('user_profiles').select('user_id,role,store_name,rep_id,must_change_password,contact_email,contact_whatsapp,contact_name,is_principal,permissoes').eq('user_id',user.id).maybeSingle();
 if(profileError||!profile||!PERFIS[profile.role]||(profile.role==='lojista'&&!profile.store_name)||(profile.role==='representante'&&!profile.rep_id)){
 await sb.auth.signOut({scope:'local'});mostraLogin('Esta conta ainda não tem um perfil de acesso válido. Peça ao administrador para configurá-lo.');return;
@@ -1222,11 +1386,13 @@ modal(id?'Editar produto':'Novo produto',`
   <label>Custo fixo (R$ por peça)<input name="pfixo" type="number" step="0.01" min="0" value="${fichaDe(p).fixo??''}"></label></div>
   ${procsHtml(fichaDe(p))}
   <small>Começa com uma cópia da ficha padrão. Ajuste o que difere nesta referência.</small></div></fieldset>
+ ${vitCampos(p.vit||{})}
  <small>Quantidade em estoque: na aba Estoque, em “Entrada / ajuste”.</small>`,
 async(f,form)=>{
 // sem grade de estoque aqui: o {...p} preserva o est que já existe
 const d={...p,ref:f.ref,nome:f.nome,min:+f.min||0,custo:+f.custo||0,alvo:+f.alvo||0,preco:+f.preco||0,precoG:+f.precoG||0,tecidoId:f.tecidoId||'',cons:+f.cons||0,consG:f.consG===''?'':+f.consG||0,extra:+f.extra||0,molL:+f.molL||0,molC:+f.molC||0,molLG:+f.molLG||0,molCG:+f.molCG||0,perda:+f.perda||0};delete d.id;
 if(form.querySelector('#fichaProp').checked)d.ficha=lerFicha(form,f.pmo,f.pfixo);else delete d.ficha;
+d.vit=lerVit(form);
 let ligar=false;
 if(!f.molId){delete d.mol;delete d.molId} // sem molde: quem manda é o consumo digitado. O molde solta o produto sozinho ao ser salvo (ligarProdutos)
 else if(f.molId!=='plt'){ // igual ao salvar do editor (molde.html ligarProdutos): produto ganha molId + mol, o molde lista o produto em produtoIds
