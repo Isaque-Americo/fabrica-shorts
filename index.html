@@ -8,10 +8,7 @@
 <title>Outline · Gestão</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,1,0" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="molde/geo.js"></script>
 <script src="molde/modelo.js"></script>
 <script src="molde/encaixe.js"></script>
@@ -437,6 +434,7 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .vit-sec h4 span{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:var(--fill);color:var(--acx);font-size:13px}
 .vit-sec label small{display:block;margin-top:4px}
 .vit-at{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.ped-wrap{grid-template-columns:1fr}.ped-wrap .vit-prev{order:-1;z-index:3;max-height:none;padding:10px 14px;box-shadow:0 6px 14px -10px rgba(0,0,0,.35)}.ped-wrap .vp-ficha{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0}.ped-wrap .vp-ficha dt{margin:0}.ped-wrap .vp-tit{margin:0 0 4px}
 .vit-prev{position:sticky;top:0;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:16px;max-height:76vh;overflow:auto}
 .vp-tit{margin:0 0 10px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
 .vp-foto{aspect-ratio:4/3;background:#e4e4e2;display:flex;align-items:center;justify-content:center;margin-bottom:12px;color:var(--mut);font-size:13px}
@@ -482,7 +480,7 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
         <small id="page-subtitle" style="color:var(--mut)"></small>
       </div>
       <div id="auth-actions" style="display:none">
-        <button id="perfil-atual-admin" class="profile-button" type="button" style="display:none" onclick="editarPerfilAdmin()" title="Editar contato do administrador"></button>
+        <button id="perfil-atual-admin" class="profile-button" type="button" style="display:none" onclick="editarPerfilAdmin()" title="Editar contato do administrador" aria-label="Editar contato do administrador"></button>
         <small id="perfil-atual" style="font-size:12px;color:var(--mut);margin-right:12px"></small>
         <button class="sm" onclick="trocarSenha()">Trocar senha</button>
         <button class="sm" onclick="sair()">Sair</button>
@@ -1733,8 +1731,8 @@ return `<div class="pr-topo"><span class="pr-semfoto"></span><div><b>${esc(fm.no
 }
 function matTipo(fm){const t=fm.tipo.value==='tecido';fm.querySelectorAll('.tc').forEach(e=>e.style.display=t?'':'none');fm.querySelectorAll('.av').forEach(e=>e.style.display=t?'none':'');const k=fm.cobr.value==='kg';fm.querySelectorAll('.tck').forEach(e=>e.style.display=t&&k?'':'none');fm.querySelectorAll('.tcm').forEach(e=>e.style.display=t&&!k?'':'none');matPrev(fm)}
 function matPrev(fm){const m={tipo:fm.tipo.value,cobr:fm.cobr.value,un:fm.un.value,preco:fm.preco.value,rend:fm.rend.value,qtdC:fm.qtdC.value};$('#matprev').textContent='Custo de uso: '+brl4(matCusto(m))+' por '+matUn(m)+(m.tipo==='tecido'&&m.cobr==='kg'&&!(+m.rend>0)?' (informe o rendimento)':'')}
-function fichaLinha(i){return `<div class="fr" style="display:grid;grid-template-columns:1fr 110px auto;gap:6px;margin-bottom:6px"><select>${S.materiais.filter(m=>m.tipo!=='tecido').sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(m=>`<option value="${m.id}"${m.id===i.matId?' selected':''}>${esc(m.nome)}${m.cor?' · '+esc(m.cor):''} (${esc(matUn(m))})</option>`).join('')}</select><input type="number" step="0.001" min="0" value="${i.qtd??1}" placeholder="Qtde"><button type="button" class="sm del" onclick="this.parentNode.remove()">×</button></div>`}
-function procLinha(q){return `<div class="pr" style="display:grid;grid-template-columns:1fr 70px 80px auto;gap:6px;margin-bottom:6px"><input class="pn" value="${esc(q.nome)}" placeholder="Processo"><input class="pm" type="number" step="0.1" min="0" value="${+q.min||''}" placeholder="min"><input class="pc" type="number" step="0.01" min="0" value="${+q.custoMin||''}" placeholder="R$/min"><button type="button" class="sm del" onclick="this.parentNode.remove()">×</button></div>`}
+function fichaLinha(i){return `<div class="fr" style="display:grid;grid-template-columns:1fr 110px auto;gap:6px;margin-bottom:6px"><select>${S.materiais.filter(m=>m.tipo!=='tecido').sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(m=>`<option value="${m.id}"${m.id===i.matId?' selected':''}>${esc(m.nome)}${m.cor?' · '+esc(m.cor):''} (${esc(matUn(m))})</option>`).join('')}</select><input type="number" step="0.001" min="0" value="${i.qtd??1}" placeholder="Qtde"><button type="button" class="sm del" aria-label="Remover linha" title="Remover linha" onclick="this.parentNode.remove()">×</button></div>`}
+function procLinha(q){return `<div class="pr" style="display:grid;grid-template-columns:1fr 70px 80px auto;gap:6px;margin-bottom:6px"><input class="pn" value="${esc(q.nome)}" placeholder="Processo"><input class="pm" type="number" step="0.1" min="0" value="${+q.min||''}" placeholder="min"><input class="pc" type="number" step="0.01" min="0" value="${+q.custoMin||''}" placeholder="R$/min"><button type="button" class="sm del" aria-label="Remover linha" title="Remover linha" onclick="this.parentNode.remove()">×</button></div>`}
 function procsHtml(f){const ps=f.processos||[],t=ps.reduce((a,q)=>a+(+q.min||0)*(+q.custoMin||0),0);return `<label style="margin-top:10px">Processos (opcional)</label><div class="procs">${ps.map(procLinha).join('')}</div>
  <button type="button" class="ghost" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend',procLinha({}))">+ Processo</button>
  <small style="display:block">Opcional: minutos × R$/min de cada processo (ex.: bordado, estampa) somam à mão de obra acima.${t?' Hoje: '+brl(t)+'.':''}</small>`}
@@ -2049,7 +2047,7 @@ const p=pid===undefined?lista[0]:(pedEscolhe(q)?q:null);
 if(q&&!p)lida=(q.ref||'')+' · '+(q.nome||'')+' (sem molde)';
 const opts=(p?'':'<option value="" selected>— escolha a referência —</option>')+lista.sort((a,b)=>(a.ref||'').localeCompare(b.ref||'')).map(x=>`<option value="${x.id}" ${p&&x.id===p.id?'selected':''}>${esc(x.ref)} · ${esc(x.nome)}</option>`).join('');
 const cores=p?coresDe(p,extra||[]):semProd(extra);
-return `<div class="blk${p?'':' need'}"><div class="r2"><span class="fth">${foto(p||{},'fmini')}</span><select class="selp" onchange="trocaProd(this)">${opts}</select><button type="button" class="sm del" onclick="this.closest('.blk').remove();checaFalta()">✕</button></div>${lida?`<small class="mut">${pedEdit?'Referência no pedido':'Referência lida no arquivo'}: ${esc(lida)}</small>`:''}<div class="gw">${gw(p,cores,get||(()=>0))}</div></div>`;
+return `<div class="blk${p?'':' need'}"><div class="r2"><span class="fth">${foto(p||{},'fmini')}</span><select class="selp" onchange="trocaProd(this)">${opts}</select><button type="button" class="sm del" aria-label="Remover produto" title="Remover produto" onclick="this.closest('.blk').remove();checaFalta()">✕</button></div>${lida?`<small class="mut">${pedEdit?'Referência no pedido':'Referência lida no arquivo'}: ${esc(lida)}</small>`:''}<div class="gw">${gw(p,cores,get||(()=>0))}</div></div>`;
 }
 function trocaProd(sel){
 const b=sel.closest('.blk');
@@ -2107,7 +2105,7 @@ if(!PAG[f.pag])throw new Error('Escolha a forma de pagamento.');
 const n=await db.doc('pedidos/'+id).update({cliente:cur.ownerId?cur.cliente:f.cliente,data:f.data,itens,pag:f.pag,desc:descPag(f.pag,pedSub({itens})),prazo:f.prazo||undefined},q=>q.is('data->>ordemId',null));
 if(!n)throw new Error('O pedido foi aprovado enquanto você editava; recarregue.');
 });
-checaFalta();modalResumo(pedResumo,'Resumo do pedido');
+checaFalta();modalResumo(pedResumo,'Resumo do pedido');$('#dlg .vit-wrap')?.classList.add('ped-wrap');
 return;
 }
 const cliente=role==='lojista'?`<label>Loja<input name="cliente" required value="${esc(appProfile.store_name)}" readonly></label>`:`<label>Cliente (loja)<input name="cliente" required></label>`;
@@ -2142,7 +2140,7 @@ if(ownerId&&role!=='lojista'&&(!lojaVinculada||lojaVinculada.nome!==nomeCliente)
 await db.collection('pedidos').add({numero,cliente:nomeCliente,data:f.data,repId,repNome,itens,pag:f.pag,desc:descPag(f.pag,pedSub({itens})),...(f.prazo?{prazo:f.prazo}:{}),status:'Pendente'},ownerId);
 if(fl.length)setTimeout(()=>aviso('Pedido salvo. Sem estoque: '+txtFalta(fl)+'. Depois de aprovado, o pedido entra em A fabricar.'),200);
 });
-modalResumo(pedResumo,'Resumo do pedido');
+modalResumo(pedResumo,'Resumo do pedido');$('#dlg .vit-wrap')?.classList.add('ped-wrap');
 }
 
 function selecionaLoja(select){
@@ -2199,7 +2197,7 @@ opts.images=[f];
 }else if(isPdf){
 st.textContent='Abrindo o PDF…';
 try{
-if(!window.pdfjsLib)throw new Error('biblioteca de PDF indisponível');
+await carregaPdf();if(!window.pdfjsLib)throw new Error('biblioteca de PDF indisponível');
 const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
 const n=Math.min(pdf.numPages,10);
 for(let i=1;i<=n;i++){const pg=await pdf.getPage(i);const tc=await pg.getTextContent();texto+=tc.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('')+'\n\n'}
@@ -2560,6 +2558,9 @@ async function del(col,id){if(await confirma('Excluir este registro?'))await db.
 // padrão das janelas de cadastro: passos numerados à esquerda e um resumo ao vivo à direita.
 // modalResumo reorganiza a janela já aberta (move os campos para a coluna da esquerda) e recalcula o resumo a cada digitação
 function pedResumo(fm){const it=lerItens(fm),pc=it.reduce((a,i)=>a+i.qtd,0),sub=pedSub({itens:it}),pg=fm.pag?.value||'',ds=descPag(pg,sub),refs=new Set(it.map(i=>i.prodId)).size,cli=fm.cliente?.value||'';return resLinhas([['Cliente',esc(cli||'—')],['Referências',refs],['Peças',pc],['Subtotal',brl(sub)],pg&&['Pagamento',esc((PAG[pg]||'').split(' — ')[0])],ds&&['Desconto Pix','− '+brl(ds)],['Total','<b>'+brl(sub-ds)+'</b>']])}
+// leitor de PDF (~1 MB) só baixa quando alguém lê um PDF no pedido
+let pdfProm=null;const scr=s=>new Promise((ok,er)=>{const e=document.createElement('script');e.src=s;e.onload=ok;e.onerror=()=>er(new Error('falha ao baixar '+s));document.head.append(e)});
+function carregaPdf(){const b='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';return pdfProm||(pdfProm=scr(b+'pdf.min.js').then(()=>scr(b+'pdf.worker.min.js')).catch(e=>{pdfProm=null;throw e}))}
 function modalResumo(fn,tit='Resumo'){const d=$('#dlg'),fm=d.querySelector('form');if(!fm||fm.querySelector('.vit-wrap'))return;const row=[...fm.children].filter(n=>n.matches('.row.end')).pop(),h=fm.querySelector('h3');
 const wrap=document.createElement('div'),campos=document.createElement('div');wrap.className='vit-wrap prod-wrap';campos.className='vit-campos';
 [...fm.childNodes].filter(n=>n!==h&&n!==row).forEach(n=>campos.appendChild(n));wrap.append(campos);
