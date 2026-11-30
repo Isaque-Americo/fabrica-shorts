@@ -45,3 +45,10 @@ Sugestão feita ao dono, aguardando resposta:
 - A página só recebe esses campos depois de rodar `docs/sql/vitrine-detalhes.sql` (ainda NÃO executado).
 - **Segurança (urgente):** a vista `vitrine` dava a `anon` e `authenticated` permissão de INSERT/UPDATE/DELETE, com dono postgres e sem security_invoker, ou seja, passando por cima do RLS de `docs`. A parte 1 do SQL revoga isso. Precisa de aprovação do dono para rodar.
 - Ordem: publicar o app (que não pede mais preço à vitrine) e só depois rodar a parte 2 do SQL (que tira o preço da vista). A parte 1 pode rodar já.
+
+## 30/11: aplicado
+
+- PR #32 publicado (deploy ok): seção Modelos sem preço, página de cada modelo, campos da vitrine no cadastro.
+- SQL aplicado no Supabase: vista `vitrine` só leitura para anon/authenticated, sem preço, com a coluna `vit`. Conferido: lista ok, `vit` vem, `preco` não existe mais, DELETE anônimo dá "permission denied".
+- Próximo: o dono preenche os campos da vitrine no cadastro do 1010; fotos com modelo ficam para quando Canva ou Gemini (cobrança) liberarem.
+- Pendente sugerido: auditar as outras vistas públicas (ex.: catalogo_produtos, catalogo_representantes) com o mesmo problema de permissão.
