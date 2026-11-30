@@ -391,6 +391,27 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .pm-fixa .lp-bt{width:100%;min-height:52px;font-size:16px}
 .pm-acoes{display:none}
 }
+/* página do modelo no estilo de loja esportiva: foto grande + miniaturas, título condensado, tamanhos em blocos, botão retangular */
+.pm-grid{grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:clamp(28px,5vw,72px)}
+.pm-gal{display:block;margin:0;padding:0;overflow:visible}
+.pm-principal{margin:0;aspect-ratio:1/1;background:#e4e4e2;overflow:hidden}
+.pm-principal img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply}
+.pm-minis{display:flex;gap:10px;margin-top:10px}
+.pm-minis button{width:76px;aspect-ratio:1/1;padding:0;border:2px solid transparent;background:#e4e4e2;cursor:pointer;overflow:hidden}
+.pm-minis button[aria-current="true"]{border-color:var(--ink)}
+.pm-minis img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;display:block}
+.pm-info h1.disp{font-size:clamp(32px,3.4vw,44px);line-height:.98;letter-spacing:.005em}
+.pm-ref{margin-top:10px;font-size:13px;letter-spacing:.06em}
+.pm-linha{border:0;border-top:1px solid var(--ink);margin:22px 0}
+.pm-rot{margin:0 0 10px;font-size:11px;letter-spacing:.22em}
+.pm-sub{margin:12px 0 8px;font-size:12px}
+.pm-tams{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pm-tams span{min-width:0;height:50px;border:0;border-radius:2px;background:#ececea;font-family:var(--font-disp);font-weight:800;font-size:19px;letter-spacing:.02em}
+.pm-acoes{display:flex;flex-direction:column;gap:10px;margin-top:0}
+.pm-cta{min-height:58px;border:0;border-radius:2px;background:var(--ink);color:#fff;font-family:var(--font-disp);font-weight:800;font-size:22px;letter-spacing:.03em;text-transform:uppercase;cursor:pointer}
+.pm-cta2{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+@media (hover:hover) and (pointer:fine){.pm-cta:hover{background:#26262a}.pm-cta2:hover{background:var(--ink);color:#fff}}
+@media (max-width:760px){.pm-grid{grid-template-columns:1fr}.pm-gal{display:block;margin:0;padding:0}.pm-principal{margin:0 -16px}.pm-minis{margin-top:8px}.pm-acoes{display:none}}
 </style>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
@@ -564,16 +585,19 @@ if(!p){const {data}=await sb.from('vitrine').select('ref,nome,img_frente,img_cos
 const gal=document.getElementById('pm-gal'),info=document.getElementById('pm-info');if(!gal)return;
 if(!p){info.innerHTML='<p class="lp-vazio">Modelo não encontrado.</p>';return}
 const fotos=[[p.img_frente,'frente'],[p.img_costas,'costas']].filter(f=>f[0]);
-gal.innerHTML=fotos.length?fotos.map(([f,l],i)=>`<figure><button type="button" class="pm-foto" data-i="${i}" aria-label="Ampliar foto de ${l}"><img src="${imgUrl(f)}" alt="${esc(p.nome)}, ${l}"></button></figure>`).join(''):'<figure class="semfoto"></figure>';
+// foto principal grande + miniaturas para trocar (frente/costas); clicar na principal abre o zoom
+gal.innerHTML=fotos.length?`<figure class="pm-principal"><button type="button" class="pm-foto" data-i="0" aria-label="Ampliar foto"><img id="pm-img" src="${imgUrl(fotos[0][0])}" alt="${esc(p.nome)}, ${fotos[0][1]}"></button></figure>`+
+(fotos.length>1?`<div class="pm-minis">${fotos.map(([f,l],i)=>`<button type="button" data-m="${i}" aria-label="Ver foto de ${l}" aria-current="${i===0}"><img src="${imgUrl(f)}" alt=""></button>`).join('')}</div>`:''):'<figure class="pm-principal semfoto"></figure>';
+gal.addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(!m)return;const i=+m.dataset.m,img=document.getElementById('pm-img');img.src=imgUrl(fotos[i][0]);img.alt=`${p.nome}, ${fotos[i][1]}`;img.closest('.pm-foto').dataset.i=i;gal.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-current',b===m))});
 // zoom: clicar numa foto abre a foto grande, com miniaturas para trocar; Esc ou ✕ fecha
 const zd=document.getElementById('pm-zoom'),zi=document.getElementById('pm-z-img'),zm=document.getElementById('pm-z-mini');
 const mostraZ=i=>{zi.src=imgUrl(fotos[i][0]);zi.alt=`${p.nome}, ${fotos[i][1]}`;zm.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',j===i?'true':'false'))};
 zm.innerHTML=fotos.length>1?fotos.map(([f,l],i)=>`<button type="button" data-i="${i}" aria-label="Foto de ${l}"><img src="${imgUrl(f)}" alt=""></button>`).join(''):'';
 zm.onclick=e=>{const b=e.target.closest('button[data-i]');if(b)mostraZ(+b.dataset.i)};
 gal.onclick=e=>{const b=e.target.closest('.pm-foto');if(b&&zd.showModal){mostraZ(+b.dataset.i);zd.showModal()}};
-info.innerHTML=`<h1>${esc(p.nome)}</h1><p class="pm-ref">Ref. ${esc(p.ref)}</p>
+info.innerHTML=`<h1 class="disp">${esc(p.nome)}</h1><p class="pm-ref">Ref. ${esc(p.ref)}</p><hr class="pm-linha">
 <p class="pm-rot">Tamanhos</p><p class="pm-sub">Grade P a GG</p><div class="pm-tams">${SZ.slice(0,4).map(t=>`<span>${t}</span>`).join('')}</div><p class="pm-sub">Grade G1 a G4</p><div class="pm-tams">${SZ.slice(4).map(t=>`<span>${t}</span>`).join('')}</div>
-<div class="pm-acoes"><button class="lp-bt" type="button" onclick="mostraLogin('','lojista')">Entrar como lojista para pedir</button><button class="lp-bt" type="button" onclick="mostraLogin('','representante')">Entrar como representante</button></div>
+<hr class="pm-linha"><div class="pm-acoes"><button class="pm-cta" type="button" onclick="mostraLogin('','lojista')">Entrar para pedir</button><button class="pm-cta pm-cta2" type="button" onclick="mostraLogin('','representante')">Sou representante</button></div>
 <p class="pm-nota">Preços, grade e pedido ficam disponíveis depois de entrar.</p>`;
 }
 // vitrine pública: lê a vista "vitrine" (só ref, nome, preço e fotos). Custo, estoque e margem seguem trancados em docs.
