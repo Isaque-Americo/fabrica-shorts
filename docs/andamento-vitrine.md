@@ -60,3 +60,10 @@ Sugestão feita ao dono, aguardando resposta:
 - Banco: `docs/sql/login-sem-lista.sql` aplicado (login_options fechado para anon/authenticated).
 - Vistas catalogo_* auditadas: ok (invoker, só leitura, só autenticado).
 - Pendente do dono: ligar proteção contra senhas vazadas no painel do Supabase; fotos dos modelos.
+
+## 30/11: senhas
+
+- Regra de senha no Supabase: mín. 10, maiúscula, minúscula e número. App alinhado.
+- gerenciar-acesso v9: senha inicial forte e única por conta (janela Conta ativada).
+- recuperar-senha v1 + tabela codigos_senha (docs/sql/codigos-senha.sql): Esqueci minha senha para todos, código no e-mail do cadastro via Gmail (segredos GMAIL_USER e GMAIL_APP_PASSWORD).
+- Falta: teste real de envio com a conta do dono.
