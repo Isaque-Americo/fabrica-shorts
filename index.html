@@ -820,6 +820,14 @@ sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&db)sessaoExpirada()});
 function sbDb(){
 const cache={},subs={};
 const snap=k=>({docs:(cache[k]||[]).map(r=>({id:r.id,data:()=>r.data}))});
+// realtime: aplica só a linha que mudou; se o aviso vier incompleto, recarrega a coleção
+function aplica(k,pl){const c=cache[k],n=pl&&pl.new,o=pl&&pl.old,ev=pl&&pl.eventType;
+if(!c||(pl.errors&&pl.errors.length))return load(k);
+if(ev==='DELETE'){if(!o||!o.id)return load(k);cache[k]=c.filter(r=>r.id!==o.id)}
+else{if(!n||!n.id||n.data==null)return load(k);
+if(n.col&&n.col!==k)cache[k]=c.filter(r=>r.id!==n.id);
+else{const row={id:n.id,data:n.data},i=c.findIndex(r=>r.id===n.id);cache[k]=i<0?[...c,row]:c.map((r,j)=>j===i?row:r)}}
+(subs[k]||[]).forEach(f=>f(snap(k)));return Promise.resolve()}
 async function load(k){
 await sessaoOk();
 const view=k==='produtos'&&appProfile.role!=='admin'?'catalogo_produtos':k==='reps'&&appProfile.role==='lojista'?'catalogo_representantes':k==='lojas'&&(appProfile.role==='admin'||appProfile.role==='representante')?'catalogo_lojas':null;
@@ -836,7 +844,7 @@ onSnapshot(cb,err){
 (subs[k]=subs[k]||[]).push(cb);
 load(k).catch(err||console.error);
 const isView=(k==='produtos'&&appProfile.role!=='admin')||(k==='reps'&&appProfile.role==='lojista')||(k==='lojas'&&(appProfile.role==='admin'||appProfile.role==='representante'));
-if(!isView)sb.channel('docs-'+k).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'col=eq.'+k},()=>load(k).catch(console.error)).subscribe();
+if(!isView)sb.channel('docs-'+k).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'col=eq.'+k},pl=>aplica(k,pl).catch(console.error)).subscribe();
 },
 async add(d,ownerId=null){await sessaoOk();const row={col:k,data:d};if(k==='pedidos'){const id=ownerId||(appProfile.role==='lojista'?appProfile.user_id:null);if(id)row.owner_id=id}ok(await sb.from('docs').insert(row));await load(k)}
 }),
