@@ -52,3 +52,11 @@ Sugestão feita ao dono, aguardando resposta:
 - SQL aplicado no Supabase: vista `vitrine` só leitura para anon/authenticated, sem preço, com a coluna `vit`. Conferido: lista ok, `vit` vem, `preco` não existe mais, DELETE anônimo dá "permission denied".
 - Próximo: o dono preenche os campos da vitrine no cadastro do 1010; fotos com modelo ficam para quando Canva ou Gemini (cobrança) liberarem.
 - Pendente sugerido: auditar as outras vistas públicas (ex.: catalogo_produtos, catalogo_representantes) com o mesmo problema de permissão.
+
+## 30/11: pente fino publicado
+
+- PR #35: formulários em passos com resumo ao vivo (material, ficha, representante, entrada, pedidos, cadastros).
+- PR #36: leitor de PDF sob demanda, fonte de ícones sem uso removida, nomes em botões de símbolo, grade do pedido na largura toda, login de lojista/representante pelo usuário digitado.
+- Banco: `docs/sql/login-sem-lista.sql` aplicado (login_options fechado para anon/authenticated).
+- Vistas catalogo_* auditadas: ok (invoker, só leitura, só autenticado).
+- Pendente do dono: ligar proteção contra senhas vazadas no painel do Supabase; fotos dos modelos.
