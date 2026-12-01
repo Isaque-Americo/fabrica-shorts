@@ -801,9 +801,7 @@ let loginOptionsSeq=0;
 function selecionarLoginConta(select){
 const option=select.selectedOptions[0];
 if(!option||!option.value)return;
-$('#login-conta-nome').textContent=option.textContent;
-select.hidden=true;
-$('#login-conta-selecionado').hidden=false;
+$('#login-conta-nome').textContent=option.textContent; // caixa de seleção fica visível, sem painel de trocar
 $('#login-list-note').hidden=true;
 $('#loginmsg').textContent='';
 document.querySelector('#login-senha').focus();
@@ -849,7 +847,7 @@ option.textContent=(row.display_name||row.username)+(row.access_ready?'':' — a
 option.dataset.accessReady=String(Boolean(row.access_ready));
 select.appendChild(option)
 });
-select.size=Math.min(6,data.length+1);select.disabled=false;
+select.size=1;select.disabled=false;
 note.textContent=data.some(row=>!row.access_ready)
 ?'Apenas contas ativadas pelo administrador podem entrar no sistema.'
 :'Selecione seu cadastro para preencher o usuário de acesso.';
