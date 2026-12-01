@@ -116,3 +116,8 @@ Sugestão feita ao dono, aguardando resposta:
 - Contas teste.rep/teste.loja criadas, testadas e apagadas (função teste-acesso, desativada). Contador de pedidos voltou para 10.
 - Achado e corrigido: lojista/representante gravava pelo API pedido já Aprovado e com preço inventado. Gatilho docs_pedido_seguro (docs/sql/pedido-seguro.sql) força Pendente, recalcula preço e desconto Pix e recusa produto sem preço, exclusivo de outro rep e quantidade inválida.
 - Observação: grade do pedido mostra 6 cores mesmo para refs só Preto (cores vêm do padrão quando o produto não tem cores).
+
+## 01/12: cores
+
+- PR #49: CORES_BASE = Preto, Marinho, Chumbo, Verde militar; outras só com estoque (5050 Gelo, 5060 Petróleo hoje).
+- Vitrine: vit.cores das 9 refs = as 4 padrão.

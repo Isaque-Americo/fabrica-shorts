@@ -678,9 +678,11 @@ if(!p)p=(window.__lpModelos||[]).find(x=>x.ref===ref)||null;
 const gal=document.getElementById('pm-gal'),info=document.getElementById('pm-info');if(!gal)return;
 if(!p){info.innerHTML='<p class="lp-vazio">Modelo não encontrado.</p>';return}
 const fotos=[[p.img_frente,'frente'],[p.img_costas,'costas'],...(Array.isArray(p.fotos)?p.fotos:[]).map((f,i)=>[f,'detalhe '+(i+1)])].filter(f=>f[0]);
+// abre na foto só do short (1ª foto extra) quando existir; as com modelo seguem nas miniaturas
+const f0=Math.max(0,fotos.findIndex(f=>/^detalhe/.test(f[1])));
 // foto principal grande + miniaturas para trocar (frente/costas); clicar na principal abre o zoom
-gal.innerHTML=fotos.length?`<figure class="pm-principal"><button type="button" class="pm-foto" data-i="0" aria-label="Ampliar foto"><img id="pm-img" src="${imgUrl(fotos[0][0])}" alt="${esc(p.nome)}, ${fotos[0][1]}"></button></figure>`+
-(fotos.length>1?`<div class="pm-minis">${fotos.map(([f,l],i)=>`<button type="button" data-m="${i}" aria-label="Ver foto de ${l}" aria-current="${i===0}"><img src="${imgUrl(f)}" alt=""></button>`).join('')}</div>`:''):'<figure class="pm-principal semfoto"></figure>';
+gal.innerHTML=fotos.length?`<figure class="pm-principal"><button type="button" class="pm-foto" data-i="${f0}" aria-label="Ampliar foto"><img id="pm-img" src="${imgUrl(fotos[f0][0])}" alt="${esc(p.nome)}, ${fotos[f0][1]}"></button></figure>`+
+(fotos.length>1?`<div class="pm-minis">${fotos.map(([f,l],i)=>`<button type="button" data-m="${i}" aria-label="Ver foto de ${l}" aria-current="${i===f0}"><img src="${imgUrl(f)}" alt=""></button>`).join('')}</div>`:''):'<figure class="pm-principal semfoto"></figure>';
 gal.addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(!m)return;const i=+m.dataset.m,img=document.getElementById('pm-img');img.src=imgUrl(fotos[i][0]);img.alt=`${p.nome}, ${fotos[i][1]}`;img.closest('.pm-foto').dataset.i=i;gal.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-current',b===m))});
 // zoom: clicar numa foto abre a foto grande, com miniaturas para trocar; Esc ou ✕ fecha
 const zd=document.getElementById('pm-zoom'),zi=document.getElementById('pm-z-img'),zm=document.getElementById('pm-z-mini');
