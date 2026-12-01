@@ -95,3 +95,8 @@ Sugestão feita ao dono, aguardando resposta:
 - Refs novas sem preço: ficam fora do catálogo e dos pedidos até ter preço (temPreco no app).
 - Fotos: 18 recortes do catálogo entregues ao dono para subir pelo app.
 - Pendente: preços e consumo das refs novas; restringir 5050 só aos lojistas do Uberdan (não feito).
+
+## 01/12: 5050 exclusivo do Uberdan
+
+- produto.data.reps=[rep_id] = exclusivo. Banco: gatilho sync_catalog_from_docs copia reps; política catalog_products_read só mostra para o rep listado e os lojistas dele (docs/sql/exclusivo-representante.sql). Testado.
+- App: campo Disponível para no cadastro do produto (na branch).
