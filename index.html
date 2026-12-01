@@ -394,7 +394,7 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 .pm-gal{display:block;margin:0;padding:0;overflow:visible}
 .pm-principal{margin:0;aspect-ratio:1/1;background:#e4e4e2;overflow:hidden}
 .pm-principal img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply}
-.pm-minis{display:flex;gap:10px;margin-top:10px}
+.pm-minis{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}.fx-lista{display:flex;gap:10px;flex-wrap:wrap}.fx-item{display:flex;flex-direction:column;gap:4px;font-size:13px;margin:0}.fx-item .fmed{width:90px}
 .pm-minis button{width:76px;aspect-ratio:1/1;padding:0;border:2px solid transparent;background:#e4e4e2;cursor:pointer;overflow:hidden}
 .pm-minis button[aria-current="true"]{border-color:var(--ink)}
 .pm-minis img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;display:block}
@@ -673,11 +673,11 @@ document.getElementById('login-container').innerHTML=`<div class="pm">
 scrollTo(0,0);
 let p=null;
 // tenta com os detalhes (vit); se a vista do banco ainda não tiver essa coluna, segue sem eles
-{const r=await sb.from('vitrine').select('ref,nome,img_frente,img_costas,vit').eq('ref',ref).maybeSingle();if(!r.error)p=r.data;else{const r2=await sb.from('vitrine').select('ref,nome,img_frente,img_costas').eq('ref',ref).maybeSingle();p=r2.data}}
+{let r=await sb.from('vitrine').select('ref,nome,img_frente,img_costas,vit,fotos').eq('ref',ref).maybeSingle();if(r.error)r=await sb.from('vitrine').select('ref,nome,img_frente,img_costas,vit').eq('ref',ref).maybeSingle();if(!r.error)p=r.data;else{const r2=await sb.from('vitrine').select('ref,nome,img_frente,img_costas').eq('ref',ref).maybeSingle();p=r2.data}}
 if(!p)p=(window.__lpModelos||[]).find(x=>x.ref===ref)||null;
 const gal=document.getElementById('pm-gal'),info=document.getElementById('pm-info');if(!gal)return;
 if(!p){info.innerHTML='<p class="lp-vazio">Modelo não encontrado.</p>';return}
-const fotos=[[p.img_frente,'frente'],[p.img_costas,'costas']].filter(f=>f[0]);
+const fotos=[[p.img_frente,'frente'],[p.img_costas,'costas'],...(Array.isArray(p.fotos)?p.fotos:[]).map((f,i)=>[f,'detalhe '+(i+1)])].filter(f=>f[0]);
 // foto principal grande + miniaturas para trocar (frente/costas); clicar na principal abre o zoom
 gal.innerHTML=fotos.length?`<figure class="pm-principal"><button type="button" class="pm-foto" data-i="0" aria-label="Ampliar foto"><img id="pm-img" src="${imgUrl(fotos[0][0])}" alt="${esc(p.nome)}, ${fotos[0][1]}"></button></figure>`+
 (fotos.length>1?`<div class="pm-minis">${fotos.map(([f,l],i)=>`<button type="button" data-m="${i}" aria-label="Ver foto de ${l}" aria-current="${i===0}"><img src="${imgUrl(f)}" alt=""></button>`).join('')}</div>`:''):'<figure class="pm-principal semfoto"></figure>';
@@ -1508,6 +1508,7 @@ modal(id?'Editar produto':'Novo produto',`
  <label>Margem desejada (%)<input name="alvo" type="number" step="0.1" min="0" max="99" value="${p.alvo??''}" placeholder="${+fichaPad().alvo>0?'Meta da fábrica: '+nf(+fichaPad().alvo,0)+'%':'Ex.: 35'}" title="Deixe vazio para seguir a meta da fábrica, cadastrada na ficha padrão"></label></div>
 </section><section class="vit-sec"><h4><span>3</span>Fotos <small>(opcional)</small></h4>
  <div class="r2" style="align-items:flex-start;margin:0">${campoFoto('F')}${campoFoto('C')}</div>
+ <div class="fx-extra"><small style="display:block;margin:10px 0 4px">Fotos extras (só do short, detalhes dos bolsos…), aparecem como miniaturas na página do modelo</small>${(p.fotosExtra||[]).length?`<div class="fx-lista">${(p.fotosExtra||[]).map(n=>`<label class="fx-item"><img class="fmed" src="${imgUrl(n)}" alt="Foto extra"><span><input type="checkbox" name="fxDel" value="${esc(n)}"> tirar</span></label>`).join('')}</div>`:''}<input type="file" name="fotoX" accept="image/*" multiple style="margin-top:6px"></div>
  <small>Reduzidas para 1200px e convertidas em JPEG antes de subir. Aparecem no catálogo do lojista.</small></section>
 <section class="vit-sec"><h4><span>4</span>Tecido e consumo</h4>
   <label>Molde<select name="molId"><option value="">— sem molde: digito o consumo —</option>${moldes.map(m=>`<option value="${esc(m.id)}"${m.id===p.molId?' selected':''}>${esc(m.nome||'(sem nome)')}</option>`).join('')}<option value="plt"${!p.molId&&p.mol?' selected':''}>Importar PLT</option></select><small>Escolha um molde já criado para ligar a esta referência, ou deixe “sem molde” e digite o consumo de tecido abaixo. Crie moldes pelo menu “Moldes”; “Importar PLT” usa o arquivo de plotter escolhido abaixo.</small></label>
@@ -1573,6 +1574,9 @@ if(f.delF&&!upF&&p.imgF){await sb.storage.from('produtos').remove([p.imgF]);d.im
 if(f.delC&&!upC&&p.imgC){await sb.storage.from('produtos').remove([p.imgC]);d.imgC=''}
 if(upF)d.imgF=await subirFoto(upF,p.imgF);
 if(upC)d.imgC=await subirFoto(upC,p.imgC);
+{const tirar=[...form.querySelectorAll('[name=fxDel]:checked')].map(i=>i.value),novas=[];for(const fx of [...(form.fotoX?.files||[])])novas.push(await subirFoto(fx));
+const ex=[...(p.fotosExtra||[]).filter(n=>!tirar.includes(n)),...novas];if(ex.length)d.fotosExtra=ex;else delete d.fotosExtra;
+if(tirar.length)setTimeout(()=>sb.storage.from('produtos').remove(tirar).catch(()=>{}),2000)}
 let pid=id;
 if(id)await db.doc('produtos/'+id).set(d);
 else{await sessaoOk();const {data:r,error:e}=await sb.from('docs').insert({col:'produtos',data:d}).select('id').single();if(e)throw e;pid=r.id} // precisa do id para o produtoIds do molde; a lista atualiza pelo realtime
