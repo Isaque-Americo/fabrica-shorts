@@ -1436,7 +1436,7 @@ img.dataset.verso=v;img.src=v==='1'?img.dataset.c:img.dataset.f;
 img.title=v==='1'?'Clique para ver a frente':'Clique para ver as costas';
 }
 function catalogo(){
-const r=S.produtos.slice().sort((a,b)=>(a.ref||'').localeCompare(b.ref||'')).map(p=>`<div class="c">${foto(p,'foto')}<div class="ci"><strong>${esc(p.ref)}</strong> · ${esc(p.nome)}<small style="margin-top:4px">P–GG ${brl(p.preco)} · G1–G4 ${brl(precoG(p))}</small></div></div>`).join('');
+const r=S.produtos.filter(temPreco).slice().sort((a,b)=>(a.ref||'').localeCompare(b.ref||'')).map(p=>`<div class="c">${foto(p,'foto')}<div class="ci"><strong>${esc(p.ref)}</strong> · ${esc(p.nome)}<small style="margin-top:4px">P–GG ${brl(p.preco)} · G1–G4 ${brl(precoG(p))}</small></div></div>`).join('');
 return `<div class="bar end"><button class="pri" onclick="tab='pedidos';render()">+ Novo pedido</button></div>${r?`<div class="cards cat">${r}</div>`:'<div class="c empty">Nenhum produto disponível.</div>'}`;
 }
 
@@ -1499,7 +1499,8 @@ modal(id?'Editar produto':'Novo produto',`
 <div class="vit-wrap prod-wrap"><div class="vit-campos"><section class="vit-sec"><h4><span>1</span>Identificação</h4>
  <div class="g2"><label>Referência<input name="ref" required inputmode="numeric" pattern="[0-9]+" title="Somente números" oninput="this.value=this.value.replace(/[^0-9]/g,'')" value="${esc(p.ref)}"></label>
  <label>Descrição<input name="nome" required placeholder="Short tactel" value="${esc(p.nome)}"></label>
- <label>Estoque mínimo (peças)<input name="min" type="number" min="0" value="${p.min??0}"></label></div></section>
+ <label>Estoque mínimo (peças)<input name="min" type="number" min="0" value="${p.min??0}"></label></div>
+ <label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" name="naVitrine"${p.naVitrine===false?'':' checked'} style="width:auto"> Mostrar na vitrine pública<small class="mut" style="margin-left:4px">(desmarque para referência exclusiva, que só aparece depois do login)</small></label></section>
 <section class="vit-sec"><h4><span>2</span>Preço e margem</h4><div class="g2"><label>Preço P ao GG (R$)<input name="preco" type="number" step="0.01" min="0" required value="${p.preco??''}"></label>
  <label>Preço G1 ao G4 (R$)<input name="precoG" type="number" step="0.01" min="0" required value="${p.precoG??p.preco??''}"></label>
  <label>Custo manual (R$)<input name="custo" type="number" step="0.01" min="0" value="${p.custo??''}" title="Usado só se o produto não tiver tecido na ficha técnica"></label>
@@ -1542,7 +1543,7 @@ modal(id?'Editar produto':'Novo produto',`
  <small>Quantidade em estoque: na aba Estoque, em “Entrada / ajuste”.</small></div><aside class="vit-prev"><p class="vp-tit">Resumo</p><div id="prodres"></div></aside></div>`,
 async(f,form)=>{
 // sem grade de estoque aqui: o {...p} preserva o est que já existe
-const d={...p,ref:f.ref,nome:f.nome,min:+f.min||0,custo:+f.custo||0,alvo:+f.alvo||0,preco:+f.preco||0,precoG:+f.precoG||0,tecidoId:f.tecidoId||'',cons:+f.cons||0,consG:f.consG===''?'':+f.consG||0,extra:+f.extra||0,molL:+f.molL||0,molC:+f.molC||0,molLG:+f.molLG||0,molCG:+f.molCG||0,perda:+f.perda||0};delete d.id;
+const d={...p,ref:f.ref,nome:f.nome,min:+f.min||0,custo:+f.custo||0,alvo:+f.alvo||0,preco:+f.preco||0,precoG:+f.precoG||0,tecidoId:f.tecidoId||'',cons:+f.cons||0,consG:f.consG===''?'':+f.consG||0,extra:+f.extra||0,molL:+f.molL||0,molC:+f.molC||0,molLG:+f.molLG||0,molCG:+f.molCG||0,perda:+f.perda||0,naVitrine:!!f.naVitrine};delete d.id;
 if(form.querySelector('#fichaProp').checked)d.ficha=lerFicha(form,f.pmo,f.pfixo);else delete d.ficha;
 let ligar=false;
 if(!f.molId){delete d.mol;delete d.molId} // sem molde: quem manda é o consumo digitado. O molde solta o produto sozinho ao ser salvo (ligarProdutos)
@@ -2125,7 +2126,8 @@ return `<div class="bar">${campoBusca('Buscar por número ou cliente')}<span sty
 
 function semProd(extra){return [...CORES_BASE,...(extra||[]).filter(c=>!CORES_BASE.includes(c))]}
 // shortcut: lojista e representante leem o catálogo sem mol (catalogo_produtos só tem ref/nome/preço), então só o admin filtra; expor um sinal de molde no catálogo para filtrar todos
-const pedEscolhe=p=>!!p&&(appProfile?.role!=='admin'||temMolde(p));
+const temPreco=p=>(+p?.preco||0)>0;
+const pedEscolhe=p=>!!p&&temPreco(p)&&(appProfile?.role!=='admin'||temMolde(p));
 function bloco(pid,get,extra,lida){
 const lista=S.produtos.filter(pedEscolhe),q=pid?prod(pid):null;
 const p=pid===undefined?lista[0]:(pedEscolhe(q)?q:null);
