@@ -121,3 +121,8 @@ Sugestão feita ao dono, aguardando resposta:
 
 - PR #49: CORES_BASE = Preto, Marinho, Chumbo, Verde militar; outras só com estoque (5050 Gelo, 5060 Petróleo hoje).
 - Vitrine: vit.cores das 9 refs = as 4 padrão.
+
+## 01/12: fotos do short por IA
+
+- PR #50: página do modelo abre na 1ª foto extra.
+- 7 fotos do short geradas no Figma (arquivo 'Fotos shorts vitrine') e gravadas como 1ª foto extra de 1020, 1030, 4010, 4020, 5060, 5040, 5070 (servidor baixou do Figma; carga-fotos v6 desativada).
