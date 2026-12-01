@@ -100,3 +100,8 @@ Sugestão feita ao dono, aguardando resposta:
 
 - produto.data.reps=[rep_id] = exclusivo. Banco: gatilho sync_catalog_from_docs copia reps; política catalog_products_read só mostra para o rep listado e os lojistas dele (docs/sql/exclusivo-representante.sql). Testado.
 - App: campo Disponível para no cadastro do produto (na branch).
+
+## 01/12: fotos do catálogo na vitrine
+
+- 18 fotos (frente/costas) das 9 refs gravadas em storage produtos + imgF/imgC, via função temporária carga-fotos (senha de uso único; já desativada, responde 410). Pode ser apagada no painel: Edge Functions > carga-fotos > Delete.
+- Fotos antigas de 1010 e 5010 continuam no armazenamento (não apagadas).
