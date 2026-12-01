@@ -179,7 +179,9 @@ table.gr{min-width:0}table.gr th.n,table.gr td:not(:first-child){text-align:cent
 .blk{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px}
 .r2{display:flex;gap:8px;margin-bottom:8px;align-items:center}
 .r2 select,.r2 input{flex:1;width:auto;min-width:0}
-.lg-nome{font-size:30px!important;letter-spacing:.02em;line-height:1}.pw{display:flex;gap:6px;align-items:center}.pw-regras{list-style:none;margin:-4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 12px;font-size:13px;color:var(--mut)}.pw-regras li.ok{color:var(--ok,#1a7f37);font-weight:600}button.pri:disabled{opacity:.45;cursor:not-allowed}.pw input{flex:1;min-width:0}.olho{padding:6px 10px!important}
+.lg-nome{font-size:30px!important;letter-spacing:.02em;line-height:1}.lg-novo{margin:14px 0 0;font-size:14px;color:var(--mut)}.lnk{background:none;border:0;padding:0;color:var(--ac);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.ac-tipo{display:flex;gap:18px}.ac-tipo label{display:flex;gap:6px;align-items:center;margin:0}.ac-tipo input{width:auto}
+.ped-acoes{flex-wrap:wrap;gap:8px}
+.pw{display:flex;gap:6px;align-items:center}.pw-regras{list-style:none;margin:-4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 12px;font-size:13px;color:var(--mut)}.pw-regras li.ok{color:var(--ok,#1a7f37);font-weight:600}button.pri:disabled{opacity:.45;cursor:not-allowed}.pw input{flex:1;min-width:0}.olho{padding:6px 10px!important}
 .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
 .login-account-list{max-height:180px;overflow-y:auto}
 .login-account-selected{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
@@ -783,6 +785,7 @@ recoveryButton.className='ghost';
 recoveryButton.textContent='Esqueci minha senha';
 recoveryButton.onclick=recuperarSenha;
 $('#loginmsg').before(recoveryButton);
+$('#loginmsg').insertAdjacentHTML('afterend','<p class="lg-novo">Ainda não tem acesso? <button type="button" class="lnk" onclick="autoCadastro()">Quero me cadastrar</button></p>');
 atualizaLoginPerfil(perfil);
 renderLoginCaptcha();
 }
@@ -929,6 +932,48 @@ const res=await fetch(SB_URL+'/functions/v1/recuperar-senha',{method:'POST',head
 const j=await res.json().catch(()=>({}));
 if(!res.ok)throw new Error(j.error||'Não foi possível falar com o servidor. Tente de novo.');
 return j}
+// autocadastro: grava um pré-cadastro pendente (função solicitar_cadastro); o administrador ativa na aba Cadastros
+const sugUser=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,30);
+function autoCadastro(){
+const ini=$('#login-perfil')?.value==='representante'?'representante':'lojista';
+modal('Quero me cadastrar',`<p>Preencha seus dados. O cadastro chega para a fábrica, que confere e libera o seu acesso. Você recebe a senha inicial pelo contato informado.</p>
+<section class="vit-sec"><h4><span>1</span>Você é</h4><div class="roles ac-tipo"><label><input type="radio" name="tipo" value="lojista"${ini==='lojista'?' checked':''}> Lojista</label><label><input type="radio" name="tipo" value="representante"${ini==='representante'?' checked':''}> Representante</label></div></section>
+<section class="vit-sec ac-loja"><h4><span>2</span>Sua loja</h4>
+ <label>Nome da loja (como aparece nos pedidos)<input name="store_name" maxlength="80" oninput="acSug(this.form)"></label>
+ <label>CNPJ<input name="cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" oninput="mascaraCnpj(this);this.form.dataset.cnpjConsultado=''" onblur="buscaCnpj(this)"><small id="cnpj-info" class="mut">Ao sair do campo, buscamos os dados da empresa para adiantar o preenchimento.</small></label>
+ <label>Razão social<input name="razaoSocial" maxlength="120"></label>
+ <label>Representante que atende a sua loja<select name="rep_id"><option value="">Carregando…</option></select><small>Obrigatório. Se não souber, pergunte à fábrica.</small></label></section>
+<section class="vit-sec ac-rep" hidden><h4><span>2</span>Seus dados</h4>
+ <label>Nome completo<input name="nomeRep" maxlength="80" oninput="acSug(this.form)"></label>
+ <div class="g2"><label>CPF<input name="cpf" inputmode="numeric" maxlength="14"></label><label>Região que atende<input name="regiao" maxlength="80"></label></div></section>
+<section class="vit-sec"><h4><span>3</span>Contato</h4>
+ <div class="g2"><label>E-mail<input name="email" type="email" required maxlength="120" autocomplete="email"><small>Usado para recuperar a senha.</small></label><label>Celular / WhatsApp<input name="telefone" type="tel" maxlength="20"></label></div>
+ <label class="ac-loja-c">Telefone 2 (opcional)<input name="telefone2" type="tel" maxlength="20"></label></section>
+<section class="vit-sec"><h4><span>4</span>Endereço</h4>
+ <label>Logradouro (rua, avenida)<input name="logradouro" maxlength="120"></label>
+ <div class="g2"><label>Número<input name="numero" maxlength="12"></label><label>Complemento<input name="complemento" maxlength="60"></label></div>
+ <div class="g2"><label>Bairro<input name="bairro" maxlength="60"></label><label>CEP<input name="cep" inputmode="numeric" maxlength="9"></label></div>
+ <div class="g2"><label>Município<input name="municipio" maxlength="60"></label><label>Estado (UF)<input name="uf" maxlength="2" style="text-transform:uppercase"></label></div></section>
+<section class="vit-sec"><h4><span>5</span>Acesso</h4>
+ <label>Usuário para entrar<input name="username" required maxlength="30" autocapitalize="none" spellcheck="false" oninput="this.dataset.mexeu=1;this.value=this.value.toLowerCase().replace(/[^a-z0-9.]/g,'')"><small>Letras minúsculas, números e ponto. Ex.: loja.sol</small></label></section>`,async f=>{
+const rep=f.tipo==='representante',T=s=>String(s||'').trim();
+const p={tipo:rep?'representante':'lojista',username:T(f.username),email:T(f.email),bairro:T(f.bairro),cep:T(f.cep),uf:T(f.uf)};
+if(rep)Object.assign(p,{nome:T(f.nomeRep),cpf:T(f.cpf),regiao:T(f.regiao),fone:T(f.telefone),endereco:[T(f.logradouro),T(f.numero),T(f.complemento)].filter(Boolean).join(', '),cidade:T(f.municipio)});
+else Object.assign(p,{store_name:T(f.store_name),cnpj:T(f.cnpj),razaoSocial:T(f.razaoSocial),rep_id:T(f.rep_id),telefone:T(f.telefone),telefone2:T(f.telefone2),logradouro:T(f.logradouro),numero:T(f.numero),complemento:T(f.complemento),municipio:T(f.municipio)});
+if(rep&&!p.nome)throw new Error('Informe seu nome.');
+if(!rep){if(!p.store_name)throw new Error('Informe o nome da loja.');if(p.cnpj.replace(/\D/g,'').length!==14)throw new Error('Informe um CNPJ com 14 números.');if(!p.razaoSocial)throw new Error('Informe a razão social.');if(!p.rep_id)throw new Error('Escolha o representante que atende a sua loja.');
+ if(!p.logradouro||!p.bairro||!p.cep||!p.municipio||!p.uf)throw new Error('Preencha o endereço completo (logradouro, bairro, CEP, município e estado).')}
+const res=await fetch(SB_URL+'/functions/v1/novo-cadastro',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:JSON.stringify({p})});
+const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'Não foi possível enviar agora. Tente de novo.');
+setTimeout(()=>modal('Cadastro enviado',`<p>Pronto! Seu cadastro como <b>${rep?'representante':'lojista'}</b> foi enviado com o usuário <b>${esc(p.username)}</b>.</p><p>A fábrica foi avisada e vai conferir e liberar o acesso. Quando liberar, você recebe a senha inicial e entra escolhendo seu nome na lista.</p>`,async()=>{}),50);
+});
+const d=$('#dlg'),ok=d.querySelector('.row.end .pri');if(ok)ok.textContent='Enviar cadastro';
+const troca=()=>{const rep=d.querySelector('[name=tipo]:checked')?.value==='representante';d.querySelector('.ac-loja').hidden=rep;d.querySelector('.ac-loja-c').hidden=rep;d.querySelector('.ac-rep').hidden=!rep;acSug(d.querySelector('form'))};
+d.querySelectorAll('[name=tipo]').forEach(r=>r.addEventListener('change',troca));troca();
+sb.rpc('representantes_publicos').then(({data,error})=>{const s=d.querySelector('[name=rep_id]');if(!s)return;
+ s.innerHTML=error||!data?.length?'<option value="">Lista indisponível; tente mais tarde</option>':'<option value="">— escolha —</option>'+data.map(r=>`<option value="${esc(r.id)}">${esc(r.nome)}</option>`).join('')});
+}
+function acSug(f){const u=f.elements.username;if(!u||u.dataset.mexeu)return;const rep=f.querySelector('[name=tipo]:checked')?.value==='representante';u.value=sugUser(rep?f.elements.nomeRep.value:f.elements.store_name.value)}
 function recuperarSenha(){
 const typed=String($('#login-usuario-texto')?.value||$('#login-conta')?.value||'').trim();
 modal('Esqueci minha senha',`<p>Digite seu usuário (ou, se for administrador, seu e-mail). Vamos mandar um código de 6 dígitos para o e-mail do seu cadastro.</p><label>Usuário ou e-mail<input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(typed)}"></label>`,async form=>{
@@ -1389,6 +1434,7 @@ const PZ=pnPrazos(S.pedidos,hoje),baixos=S.produtos.filter(p=>tot(p)<=(+p.min||0
 AT.estoqueBaixo[0]=n=>`<b>${n} produto(s)</b> com estoque no mínimo ou abaixo<small class="pn-det">${baixos.slice(0,3).map(p=>`${esc(p.ref)} · ${tot(p)} pç (mín. ${+p.min||0})`).join('<br>')}${n>3?'<br>…':''}</small>`;
 const extra=[PZ.atrasados.length&&vai('pedidos','','al',`<span class="dot" style="background:var(--bad)"></span><span><b>${PZ.atrasados.length} pedido(s) atrasado(s)</b>: prazo de entrega já passou<small class="pn-det">${PZ.atrasados.slice(0,3).map(o=>`#${o.numero} ${esc(o.cliente||'')} · ${dataBR(o.prazo)}`).join('<br>')}</small></span><span class="pn-seta" aria-hidden="true">›</span>`),
 PZ.proximos.length&&vai('pedidos','','al',`<span class="dot" style="background:var(--warn)"></span><span><b>${PZ.proximos.length} pedido(s)</b> com entrega nos próximos 7 dias<small class="pn-det">${PZ.proximos.slice(0,3).map(o=>`#${o.numero} ${esc(o.cliente||'')} · ${dataBR(o.prazo)}`).join('<br>')}</small></span><span class="pn-seta" aria-hidden="true">›</span>`),
+(()=>{const n=(S.cadastros||[]).filter(x=>x.origem==='autocadastro'&&x.acessoStatus==='pendente').length;return n&&vai('cadastros','','al',`<span class="dot" style="background:var(--fill)"></span><span><b>${n} cadastro(s) novo(s)</b> pela tela de login esperando liberação</span><span class="pn-seta" aria-hidden="true">›</span>`)})(),
 PZ.parados.length&&vai('pedidos','Pendente','al',`<span class="dot" style="background:var(--fill)"></span><span><b>${PZ.parados.length} pedido(s) parado(s)</b>: pendentes há mais de 3 dias</span><span class="pn-seta" aria-hidden="true">›</span>`)].filter(Boolean).join('');
 const MI=pnMesInfo(S.pedidos,hoje),TOP=pnTop(S.pedidos,hoje,30);
 const atencao=extra+D.atencao.map(({tipo,n})=>{const [txt,aba,f,cor]=AT[tipo];return vai(aba,f,'al',`<span class="dot" style="background:${cor}"></span><span>${txt(n)}</span><span class="pn-seta" aria-hidden="true">›</span>`)}).join('');
@@ -1970,9 +2016,20 @@ const lojas=S.cadastros.filter(x=>x.tipoCadastro==='lojista').map(x=>{const salv
 return `<div class="bar"><h2>Cadastro de lojistas</h2></div><p class="mut">O administrador decide quais cadastros podem acessar o sistema. Ao ativar, o sistema gera uma senha inicial só para aquela conta, mostrada uma única vez; a troca é obrigatória no primeiro acesso.</p>${mensagemStatusAcessos()}<div class="tw"><table><tr><th>Loja (cliente nos pedidos)</th><th>Usuário reservado</th><th>CNPJ</th><th>Contato</th><th>Cadastro</th><th>Acesso</th><th>Ações</th></tr>${lojas}</table></div>`;
 }
 function cadastroRepresentante(){
-const x=S.cadastros.find(c=>c.tipoCadastro==='representante');if(!x)return '<div class="empty">Nenhum representante pré-cadastrado.</div>';const d=dadosCadastro(x.username),salvo=cadastroSalvo(x.username),r=S.reps.find(a=>a.id===d.rep_id)||S.reps.find(a=>(a.nome||'').toLowerCase().includes('uberdan'));
-return `<div class="bar"><h2>Cadastro de representante</h2>${pode('cadastros')&&pode('reps')?`<button class="pri" onclick="fCadastro('${x.username}')">${salvo?'Editar cadastro':'Completar cadastro'}</button>`:''}</div><div class="c"><small>Usuário reservado</small><b>${esc(x.username)}</b><p>${esc(d.nome||r?.nome||x.nome)}</p><span class="tag">${r?'Representante cadastrado':'Cadastro do representante pendente'}</span><p>Acesso: ${badgeAcesso(x.username)}</p><div class="row end">${pode('cadastros')?botoesAcesso(x.username):''}</div></div>${mensagemStatusAcessos()}`;
+const lst=S.cadastros.filter(c=>c.tipoCadastro==='representante');if(!lst.length)return '<div class="empty">Nenhum representante cadastrado.</div>';
+const mx=pode('cadastros')&&pode('reps');
+const linhas=lst.map(x=>{const r=x.rep_id?S.reps.find(a=>a.id===x.rep_id):(x.origem==='autocadastro'?null:S.reps.find(a=>(a.nome||'').toLowerCase().includes('uberdan')));
+const contato=[x.email?`<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>`:'',x.fone?`<a href="tel:${encodeURIComponent(x.fone)}">${esc(x.fone)}</a>`:''].filter(Boolean).join('<br>')||'—';
+const acao=!mx?'':r?`<button class="sm" onclick="fCadastro('${x.username}')">${cadastroSalvo(x.username)?'Editar':'Completar'}</button> ${botoesAcesso(x.username)}`:`<button class="sm pri" onclick="criarRepDoCadastro('${x.username}')">Criar representante</button>`;
+return `<tr><td>${esc(x.nome||r?.nome||'—')}${x.origem==='autocadastro'?'<small class="mut">pela tela de login</small>':''}</td><td>${esc(x.username)}</td><td>${esc([x.cidade,x.uf].filter(Boolean).join(' / ')||x.regiao||'—')}</td><td>${contato}</td><td>${r?'<span class="ok">Ligado a Representantes</span>':'<span class="tag">Falta criar o representante</span>'}</td><td>${badgeAcesso(x.username)}</td><td>${acao}</td></tr>`}).join('');
+return `<div class="bar"><h2>Cadastro de representantes</h2></div><p class="mut">Quem se cadastra pela tela de login aparece aqui. Clique em <b>Criar representante</b> para incluir a pessoa na aba Representantes (comissão inicial 5%) e depois ative o acesso.</p>${mensagemStatusAcessos()}<div class="tw"><table><tr><th>Nome</th><th>Usuário</th><th>Cidade / região</th><th>Contato</th><th>Cadastro</th><th>Acesso</th><th>Ações</th></tr>${linhas}</table></div>`;
 }
+async function criarRepDoCadastro(username){const x=preCadastro(username);if(!x)return;
+if(!confirm(`Criar o representante "${x.nome||username}" com comissão de 5%? Você pode mudar a comissão depois em Representantes.`))return;
+try{await sessaoOk();
+const {data:r,error}=await sb.from('docs').insert({col:'reps',data:{nome:x.nome||username,com:5,regiao:x.regiao||'',fone:x.fone||'',email:x.email||'',cidade:x.cidade||'',uf:x.uf||'',cpf:x.cpf||''}}).select('id').single();if(error)throw error;
+const d={...x};delete d.id;d.rep_id=r.id;d.updated_at=new Date().toISOString();await db.doc('cadastros/'+x.id).set(d);
+aviso('Representante criado e ligado ao cadastro. Agora é só ativar o acesso.')}catch(e){aviso(e.message||'Não foi possível criar o representante.')}}
 let cadastroAba='lojista';
 let statusAcessos={};
 let statusAcessosCarregado=false,statusAcessosCarregando=false,statusAcessosErro='';
@@ -2271,6 +2328,8 @@ const lojaVinculada=ownerId&&role!=='lojista'?S.lojas.find(x=>x.id===ownerId):nu
 if(ownerId&&role!=='lojista'&&(!lojaVinculada||lojaVinculada.nome!==nomeCliente))throw new Error('A loja selecionada não corresponde ao cliente do pedido.');
 await db.collection('pedidos').add({numero,cliente:nomeCliente,data:f.data,repId,repNome,itens,pag:f.pag,desc:descPag(f.pag,pedSub({itens})),...(f.prazo?{prazo:f.prazo}:{}),status:'Pendente'},ownerId);
 if(fl.length)setTimeout(()=>aviso('Pedido salvo. Sem estoque: '+txtFalta(fl)+'. Depois de aprovado, o pedido entra em A fabricar.'),200);
+// e-mail automático com o PDF para loja e representante (em segundo plano; falha não afeta o pedido salvo)
+setTimeout(()=>{const o=[...S.pedidos].reverse().find(x=>x.cliente===nomeCliente&&!x.emailEnviadoEm);if(o)enviarPedidoEmail(o,false).then(m=>{if(!fl.length)aviso('Pedido #'+o.numero+' salvo. '+m)}).catch(e=>console.warn('e-mail do pedido',e))},900);
 });
 modalResumo(pedResumo,'Resumo do pedido');$('#dlg .vit-wrap')?.classList.add('ped-wrap');
 }
@@ -2618,10 +2677,58 @@ if(o.ordemId){aviso('Apague a ordem de corte deste pedido antes.');return}
 if(!await confirma('Excluir o pedido #'+o.numero+'?'))return;
 await db.doc('pedidos/'+id).delete();
 }
+// ===== pedido em PDF, WhatsApp e e-mail =====
+let jsPdfProm=null;
+function carregaJsPdf(){return jsPdfProm||(jsPdfProm=scr('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').catch(e=>{jsPdfProm=null;throw e}))}
+const pedArq=o=>`Pedido-${o.numero||'s-n'}-${String(o.cliente||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)}.pdf`;
+const pedRep=o=>rep(o.repId)?.nome||o.repNome||'—';
+function pedResumoTxt(o){
+const L=[`*OUTLINE · Pedido #${o.numero}*`,`Cliente: ${o.cliente||'—'}`,`Representante: ${pedRep(o)}`,`Data: ${dataBR(o.data)} · Situação: ${o.status||'Pendente'}`,''];
+const g={};(o.itens||[]).forEach(i=>{const k=(i.desc||'')+' · '+(i.cor||'');(g[k]=g[k]||[]).push(i.tam+': '+i.qtd)});
+Object.entries(g).forEach(([k,v])=>L.push(`• ${k} → ${v.join(', ')}`));
+L.push('',`Peças: ${(o.itens||[]).reduce((a,i)=>a+(+i.qtd||0),0)}`,`Pagamento: ${(PAG[o.pag]||'não informado').split(' — ')[0]}${o.prazo?` · Prazo: ${dataBR(o.prazo)}`:''}`);
+if(+o.desc)L.push(`Subtotal: ${brl(pedSub(o))} · Desconto: −${brl(+o.desc)}`);
+L.push(`*Total: ${brl(pedTotal(o))}*`);return L.join('\n')}
+async function pedidoPdf(o){
+await carregaJsPdf();const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+const W=210,M=14;let y=18;const lin=(x1,y1,x2,y2,c=[220,220,218])=>{doc.setDrawColor(...c);doc.line(x1,y1,x2,y2)};
+doc.setFillColor(14,14,15);doc.rect(0,0,W,26,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('OUTLINE',M,16);
+doc.setFontSize(12);doc.setTextColor(249,115,22);doc.text(`Pedido #${o.numero}`,W-M,16,{align:'right'});
+y=36;doc.setTextColor(20,20,20);doc.setFontSize(10);
+const campo=(rot,val,x,yy)=>{doc.setFont('helvetica','normal');doc.setTextColor(110,110,110);doc.text(rot,x,yy);doc.setFont('helvetica','bold');doc.setTextColor(20,20,20);doc.text(String(val||'—'),x,yy+5)};
+campo('Cliente',o.cliente,M,y);campo('Representante',pedRep(o),M+95,y);y+=13;
+campo('Data do pedido',dataBR(o.data),M,y);campo('Situação',o.status||'Pendente',M+48,y);campo('Pagamento',(PAG[o.pag]||'não informado').split(' — ')[0],M+95,y);campo('Prazo de entrega',o.prazo?dataBR(o.prazo):'—',M+143,y);y+=15;
+// tabela: uma linha por produto+cor, colunas por tamanho
+const tams=SZ.filter(t=>(o.itens||[]).some(i=>i.tam===t));const g={};
+(o.itens||[]).forEach(i=>{const k=(i.prodId||i.desc)+'|'+(i.cor||'');const x=g[k]=g[k]||{desc:i.desc||'',cor:i.cor||'',q:{},tot:0,val:0};x.q[i.tam]=(x.q[i.tam]||0)+(+i.qtd||0);x.tot+=+i.qtd||0;x.val+=(+i.qtd||0)*(+i.preco||0)});
+const cw=Math.min(11,62/Math.max(1,tams.length)),xT=M+82,xQ=xT+tams.length*cw+2,xV=W-M;
+doc.setFillColor(244,244,242);doc.rect(M,y-5,W-2*M,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(80,80,80);
+doc.text('PRODUTO',M+2,y);doc.text('COR',M+58,y);tams.forEach((t,k)=>doc.text(t,xT+k*cw+cw/2,y,{align:'center'}));doc.text('PEÇAS',xQ+8,y,{align:'right'});doc.text('VALOR',xV-2,y,{align:'right'});y+=8;
+doc.setFont('helvetica','normal');doc.setTextColor(20,20,20);doc.setFontSize(9);
+Object.values(g).forEach(x=>{if(y>270){doc.addPage();y=20}
+ doc.text(doc.splitTextToSize(x.desc,54)[0],M+2,y);doc.text(x.cor||'—',M+58,y);tams.forEach((t,k)=>{if(x.q[t])doc.text(String(x.q[t]),xT+k*cw+cw/2,y,{align:'center'})});
+ doc.text(String(x.tot),xQ+8,y,{align:'right'});doc.text(brl(x.val),xV-2,y,{align:'right'});lin(M,y+3,W-M,y+3);y+=8});
+y+=4;const pc=(o.itens||[]).reduce((a,i)=>a+(+i.qtd||0),0);doc.setFontSize(10);
+const tot=(rot,val,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.text(rot,xV-48,y);doc.text(val,xV-2,y,{align:'right'});y+=6};
+tot('Peças',String(pc));if(+o.desc){tot('Subtotal',brl(pedSub(o)));tot('Desconto Pix',`- ${brl(+o.desc)}`)}doc.setFontSize(12);tot('Total',brl(pedTotal(o)),true);
+doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(130,130,130);doc.text(`OUTLINE Confecção · gerado em ${new Date().toLocaleString('pt-BR')}`,M,290);
+return new Blob([doc.output('arraybuffer')],{type:'application/pdf'})}
+const ocupado=async(btn,txt,f)=>{const t0=btn?.textContent;if(btn){btn.disabled=true;btn.textContent=txt}try{return await f()}catch(e){aviso(e.message||'Não foi possível concluir.')}finally{if(btn){btn.disabled=false;btn.textContent=t0}}};
+function pedBaixar(id,btn){const o=S.pedidos.find(x=>x.id===id);if(!o)return;return ocupado(btn,'Gerando…',async()=>{const b=await pedidoPdf(o);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=pedArq(o);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)})}
+function pedWhats(id,btn){const o=S.pedidos.find(x=>x.id===id);if(!o)return;return ocupado(btn,'Abrindo…',async()=>{const txt=pedResumoTxt(o);
+ try{const f=new File([await pedidoPdf(o)],pedArq(o),{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:`Pedido #${o.numero}`,text:txt});return}}catch(e){if(e?.name==='AbortError')return}
+ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener')})}
+function pedEmail(id,btn){const o=S.pedidos.find(x=>x.id===id);if(!o)return;return ocupado(btn,'Enviando…',async()=>{const r=await enviarPedidoEmail(o,true);aviso(r)})}
+async function enviarPedidoEmail(o,manual){
+const b=await pedidoPdf(o),b64=await new Promise((ok,er)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=er;fr.readAsDataURL(b)});
+const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Sessão expirada. Entre novamente.');
+const res=await fetch(SB_URL+'/functions/v1/enviar-pedido',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({pedidoId:o.id,pdf:b64,arquivo:pedArq(o),resumo:pedResumoTxt(o).replace(/\*/g,''),manual:!!manual})});
+const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'Não foi possível enviar o e-mail.');
+return j.para?.length?'E-mail com o PDF enviado para: '+j.para.join(', '):'Ninguém com e-mail cadastrado para receber este pedido.'}
 function verPed(id){
 const o=S.pedidos.find(x=>x.id===id);
 const d=$('#dlg');
-d.innerHTML=`<h3>Pedido #${o.numero} · ${esc(o.cliente)}</h3><div class="tw"><table><tr><th>Produto</th><th>Cor</th><th>Tam.</th><th class="n">Qtd</th><th class="n">Unit.</th><th class="n">Subtotal</th></tr>${o.itens.map(i=>`<tr><td>${esc(i.desc)}</td><td>${esc(i.cor||'—')}</td><td>${esc(i.tam)}</td><td class="n">${i.qtd}</td><td class="n">${brl(i.preco)}</td><td class="n">${brl(i.qtd*i.preco)}</td></tr>`).join('')}</table></div><p>Forma de pagamento: ${esc(PAG[o.pag]||'não informado')}<br>Prazo de entrega: ${o.prazo?esc(String(o.prazo).split('-').reverse().join('/')):'não informado'}</p><p>${+o.desc?`Subtotal: ${brl(pedSub(o))} · Desconto: −${brl(+o.desc)}<br>`:''}<b>Total: ${brl(pedTotal(o))}</b></p><div class="row end"><button class="pri" onclick="dlg.close()">Fechar</button></div>`;
+d.innerHTML=`<h3>Pedido #${o.numero} · ${esc(o.cliente)}</h3><div class="tw"><table><tr><th>Produto</th><th>Cor</th><th>Tam.</th><th class="n">Qtd</th><th class="n">Unit.</th><th class="n">Subtotal</th></tr>${o.itens.map(i=>`<tr><td>${esc(i.desc)}</td><td>${esc(i.cor||'—')}</td><td>${esc(i.tam)}</td><td class="n">${i.qtd}</td><td class="n">${brl(i.preco)}</td><td class="n">${brl(i.qtd*i.preco)}</td></tr>`).join('')}</table></div><p>Forma de pagamento: ${esc(PAG[o.pag]||'não informado')}<br>Prazo de entrega: ${o.prazo?esc(String(o.prazo).split('-').reverse().join('/')):'não informado'}</p><p>${+o.desc?`Subtotal: ${brl(pedSub(o))} · Desconto: −${brl(+o.desc)}<br>`:''}<b>Total: ${brl(pedTotal(o))}</b></p><div class="row end ped-acoes"><button class="ghost" onclick="pedBaixar('${o.id}',this)">Baixar PDF</button><button class="ghost" onclick="pedWhats('${o.id}',this)">WhatsApp</button><button class="ghost" onclick="pedEmail('${o.id}',this)">Enviar por e-mail</button><button class="pri" onclick="dlg.close()">Fechar</button></div>`;
 d.showModal();
 }
 
