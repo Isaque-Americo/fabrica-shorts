@@ -87,3 +87,16 @@ Sugestão feita ao dono, aguardando resposta:
 
 - Gravado produto.vit nas 5 refs (1010, 5010, 5050, 5060, 5070): descrição, tecido, composição, cuidados, cores, 3 destaques. Sem medidas/modelagem (dono preenche). Composição do 5060 vazia no cadastro do tecido.
 - Faltam fotos: 5050, 5060, 5070.
+
+## 01/12: catálogo 26/27 aplicado
+
+- 9 refs na vitrine: Ergonomic Flex 1010/1020/1030, Techno Light 4010/4020/5060, Malha Active 5010/5040/5070. 5050 (tactel pesado) fora da vitrine (naVitrine=false), só para o Uberdan.
+- Tecidos renomeados com código e composição do catálogo; preço e rendimento iguais. Conferir rendimento da Malha Active (era 170 g/m², agora 140).
+- Refs novas sem preço: ficam fora do catálogo e dos pedidos até ter preço (temPreco no app).
+- Fotos: 18 recortes do catálogo entregues ao dono para subir pelo app.
+- Pendente: preços e consumo das refs novas; restringir 5050 só aos lojistas do Uberdan (não feito).
+
+## 01/12: 5050 exclusivo do Uberdan
+
+- produto.data.reps=[rep_id] = exclusivo. Banco: gatilho sync_catalog_from_docs copia reps; política catalog_products_read só mostra para o rep listado e os lojistas dele (docs/sql/exclusivo-representante.sql). Testado.
+- App: campo Disponível para no cadastro do produto (na branch).
