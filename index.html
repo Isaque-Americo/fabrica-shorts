@@ -938,29 +938,39 @@ const ini=$('#login-perfil')?.value==='representante'?'representante':'lojista';
 modal('Quero me cadastrar',`<p>Preencha seus dados. O cadastro chega para a fábrica, que confere e libera o seu acesso. Você recebe a senha inicial pelo contato informado.</p>
 <section class="vit-sec"><h4><span>1</span>Você é</h4><div class="roles ac-tipo"><label><input type="radio" name="tipo" value="lojista"${ini==='lojista'?' checked':''}> Lojista</label><label><input type="radio" name="tipo" value="representante"${ini==='representante'?' checked':''}> Representante</label></div></section>
 <section class="vit-sec ac-loja"><h4><span>2</span>Sua loja</h4>
- <label>Nome da loja<input name="store_name" maxlength="80" oninput="acSug(this.form)"></label>
- <div class="g2"><label>CNPJ<input name="cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" oninput="mascaraCnpj(this)"></label><label>Razão social (opcional)<input name="razaoSocial" maxlength="120"></label></div>
- <label>Seu nome (responsável)<input name="nome" maxlength="80"></label></section>
+ <label>Nome da loja (como aparece nos pedidos)<input name="store_name" maxlength="80" oninput="acSug(this.form)"></label>
+ <label>CNPJ<input name="cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" oninput="mascaraCnpj(this);this.form.dataset.cnpjConsultado=''" onblur="buscaCnpj(this)"><small id="cnpj-info" class="mut">Ao sair do campo, buscamos os dados da empresa para adiantar o preenchimento.</small></label>
+ <label>Razão social<input name="razaoSocial" maxlength="120"></label>
+ <label>Representante que atende a sua loja<select name="rep_id"><option value="">Carregando…</option></select><small>Obrigatório. Se não souber, pergunte à fábrica.</small></label></section>
 <section class="vit-sec ac-rep" hidden><h4><span>2</span>Seus dados</h4>
  <label>Nome completo<input name="nomeRep" maxlength="80" oninput="acSug(this.form)"></label>
- <div class="g2"><label>CPF (opcional)<input name="cpf" inputmode="numeric" maxlength="14"></label><label>Região que atende (opcional)<input name="regiao" maxlength="80"></label></div></section>
-<section class="vit-sec"><h4><span>3</span>Contato e acesso</h4>
+ <div class="g2"><label>CPF<input name="cpf" inputmode="numeric" maxlength="14"></label><label>Região que atende<input name="regiao" maxlength="80"></label></div></section>
+<section class="vit-sec"><h4><span>3</span>Contato</h4>
  <div class="g2"><label>E-mail<input name="email" type="email" required maxlength="120" autocomplete="email"><small>Usado para recuperar a senha.</small></label><label>Celular / WhatsApp<input name="telefone" type="tel" maxlength="20"></label></div>
- <div class="g2"><label>Cidade<input name="cidade" maxlength="60"></label><label>Estado (UF)<input name="uf" maxlength="2" style="text-transform:uppercase"></label></div>
+ <label class="ac-loja-c">Telefone 2 (opcional)<input name="telefone2" type="tel" maxlength="20"></label></section>
+<section class="vit-sec"><h4><span>4</span>Endereço</h4>
+ <label>Logradouro (rua, avenida)<input name="logradouro" maxlength="120"></label>
+ <div class="g2"><label>Número<input name="numero" maxlength="12"></label><label>Complemento<input name="complemento" maxlength="60"></label></div>
+ <div class="g2"><label>Bairro<input name="bairro" maxlength="60"></label><label>CEP<input name="cep" inputmode="numeric" maxlength="9"></label></div>
+ <div class="g2"><label>Município<input name="municipio" maxlength="60"></label><label>Estado (UF)<input name="uf" maxlength="2" style="text-transform:uppercase"></label></div></section>
+<section class="vit-sec"><h4><span>5</span>Acesso</h4>
  <label>Usuário para entrar<input name="username" required maxlength="30" autocapitalize="none" spellcheck="false" oninput="this.dataset.mexeu=1;this.value=this.value.toLowerCase().replace(/[^a-z0-9.]/g,'')"><small>Letras minúsculas, números e ponto. Ex.: loja.sol</small></label></section>`,async f=>{
-const tipo=f.tipo==='representante'?'representante':'lojista',rep=tipo==='representante';
-const p={tipo,username:(f.username||'').trim(),email:(f.email||'').trim(),uf:(f.uf||'').trim()};
-if(rep)Object.assign(p,{nome:f.nomeRep,cpf:f.cpf,regiao:f.regiao,fone:f.telefone,cidade:f.cidade});
-else Object.assign(p,{store_name:f.store_name,cnpj:f.cnpj,razaoSocial:f.razaoSocial,nome:f.nome,telefone:f.telefone,municipio:f.cidade});
-if(rep?!(p.nome||'').trim():!(p.store_name||'').trim())throw new Error(rep?'Informe seu nome.':'Informe o nome da loja.');
-if(!rep&&String(p.cnpj||'').replace(/\D/g,'').length!==14)throw new Error('Informe um CNPJ com 14 números.');
-const {error}=await sb.rpc('solicitar_cadastro',{p});
-if(error)throw new Error(error.message||'Não foi possível enviar agora. Tente de novo.');
-setTimeout(()=>modal('Cadastro enviado',`<p>Pronto! Seu cadastro como <b>${rep?'representante':'lojista'}</b> foi enviado com o usuário <b>${esc(p.username)}</b>.</p><p>A fábrica vai conferir e liberar o acesso. Quando liberar, você recebe a senha inicial e entra escolhendo seu nome na lista.</p>`,async()=>{}),50);
+const rep=f.tipo==='representante',T=s=>String(s||'').trim();
+const p={tipo:rep?'representante':'lojista',username:T(f.username),email:T(f.email),bairro:T(f.bairro),cep:T(f.cep),uf:T(f.uf)};
+if(rep)Object.assign(p,{nome:T(f.nomeRep),cpf:T(f.cpf),regiao:T(f.regiao),fone:T(f.telefone),endereco:[T(f.logradouro),T(f.numero),T(f.complemento)].filter(Boolean).join(', '),cidade:T(f.municipio)});
+else Object.assign(p,{store_name:T(f.store_name),cnpj:T(f.cnpj),razaoSocial:T(f.razaoSocial),rep_id:T(f.rep_id),telefone:T(f.telefone),telefone2:T(f.telefone2),logradouro:T(f.logradouro),numero:T(f.numero),complemento:T(f.complemento),municipio:T(f.municipio)});
+if(rep&&!p.nome)throw new Error('Informe seu nome.');
+if(!rep){if(!p.store_name)throw new Error('Informe o nome da loja.');if(p.cnpj.replace(/\D/g,'').length!==14)throw new Error('Informe um CNPJ com 14 números.');if(!p.razaoSocial)throw new Error('Informe a razão social.');if(!p.rep_id)throw new Error('Escolha o representante que atende a sua loja.');
+ if(!p.logradouro||!p.bairro||!p.cep||!p.municipio||!p.uf)throw new Error('Preencha o endereço completo (logradouro, bairro, CEP, município e estado).')}
+const res=await fetch(SB_URL+'/functions/v1/novo-cadastro',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:JSON.stringify({p})});
+const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'Não foi possível enviar agora. Tente de novo.');
+setTimeout(()=>modal('Cadastro enviado',`<p>Pronto! Seu cadastro como <b>${rep?'representante':'lojista'}</b> foi enviado com o usuário <b>${esc(p.username)}</b>.</p><p>A fábrica foi avisada e vai conferir e liberar o acesso. Quando liberar, você recebe a senha inicial e entra escolhendo seu nome na lista.</p>`,async()=>{}),50);
 });
 const d=$('#dlg'),ok=d.querySelector('.row.end .pri');if(ok)ok.textContent='Enviar cadastro';
-const troca=()=>{const rep=d.querySelector('[name=tipo]:checked')?.value==='representante';d.querySelector('.ac-loja').hidden=rep;d.querySelector('.ac-rep').hidden=!rep;acSug(d.querySelector('form'))};
+const troca=()=>{const rep=d.querySelector('[name=tipo]:checked')?.value==='representante';d.querySelector('.ac-loja').hidden=rep;d.querySelector('.ac-loja-c').hidden=rep;d.querySelector('.ac-rep').hidden=!rep;acSug(d.querySelector('form'))};
 d.querySelectorAll('[name=tipo]').forEach(r=>r.addEventListener('change',troca));troca();
+sb.rpc('representantes_publicos').then(({data,error})=>{const s=d.querySelector('[name=rep_id]');if(!s)return;
+ s.innerHTML=error||!data?.length?'<option value="">Lista indisponível; tente mais tarde</option>':'<option value="">— escolha —</option>'+data.map(r=>`<option value="${esc(r.id)}">${esc(r.nome)}</option>`).join('')});
 }
 function acSug(f){const u=f.elements.username;if(!u||u.dataset.mexeu)return;const rep=f.querySelector('[name=tipo]:checked')?.value==='representante';u.value=sugUser(rep?f.elements.nomeRep.value:f.elements.store_name.value)}
 function recuperarSenha(){
