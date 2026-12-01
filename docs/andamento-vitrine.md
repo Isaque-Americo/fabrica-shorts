@@ -67,3 +67,12 @@ Sugestão feita ao dono, aguardando resposta:
 - gerenciar-acesso v9: senha inicial forte e única por conta (janela Conta ativada).
 - recuperar-senha v1 + tabela codigos_senha (docs/sql/codigos-senha.sql): Esqueci minha senha para todos, código no e-mail do cadastro via Gmail (segredos GMAIL_USER e GMAIL_APP_PASSWORD).
 - Falta: teste real de envio com a conta do dono.
+
+## 01/12: painéis publicados (onde paramos)
+
+- PR #42: painel do admin (cartão Vendido com mês, valores no gráfico e etapas, setas, tabela de representantes).
+- PR #43: admin com atrasados, entregas em 7 dias, parados, estoque baixo com nome, modelos mais pedidos; painel novo do representante; aba Meu resumo do lojista (abre primeiro).
+- Banco: função public.mais_pedidos(dias) criada (docs/sql/mais-pedidos.sql), só para logados, devolve ref/nome/peças.
+- Recuperação de senha testada pelo dono: funcionou (e-mail chegou).
+- Falta: dono conferir os painéis com conta real de lojista e representante.
+- Ideias pendentes: meta de vendas do mês (barra no cartão Vendido); marcar comissão paga; separar vitrine do app quando entrarem as fotos; fotos dos modelos.
