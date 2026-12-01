@@ -76,3 +76,9 @@ Sugestão feita ao dono, aguardando resposta:
 - Recuperação de senha testada pelo dono: funcionou (e-mail chegou).
 - Falta: dono conferir os painéis com conta real de lojista e representante.
 - Ideias pendentes: meta de vendas do mês (barra no cartão Vendido); marcar comissão paga; separar vitrine do app quando entrarem as fotos; fotos dos modelos.
+
+## 01/12: meta e comissão
+
+- PR #44: meta de vendas do mês (config tipo meta: padrao + meses AAAA-MM), barra no cartão Vendido.
+- PR #45: comissão paga em reps.data.pagos [{id,valor,data,obs}]; colunas Comissão/Já pago/A pagar, botão Pagar, histórico com desfazer; representante vê Comissão a receber.
+- Próximo da lista: fotos dos modelos na vitrine (e separar vitrine do app junto).
