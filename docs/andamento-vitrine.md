@@ -82,3 +82,8 @@ Sugestão feita ao dono, aguardando resposta:
 - PR #44: meta de vendas do mês (config tipo meta: padrao + meses AAAA-MM), barra no cartão Vendido.
 - PR #45: comissão paga em reps.data.pagos [{id,valor,data,obs}]; colunas Comissão/Já pago/A pagar, botão Pagar, histórico com desfazer; representante vê Comissão a receber.
 - Próximo da lista: fotos dos modelos na vitrine (e separar vitrine do app junto).
+
+## 01/12: textos da vitrine
+
+- Gravado produto.vit nas 5 refs (1010, 5010, 5050, 5060, 5070): descrição, tecido, composição, cuidados, cores, 3 destaques. Sem medidas/modelagem (dono preenche). Composição do 5060 vazia no cadastro do tecido.
+- Faltam fotos: 5050, 5060, 5070.
