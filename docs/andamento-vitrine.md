@@ -105,3 +105,14 @@ Sugestão feita ao dono, aguardando resposta:
 
 - 18 fotos (frente/costas) das 9 refs gravadas em storage produtos + imgF/imgC, via função temporária carga-fotos (senha de uso único; já desativada, responde 410). Pode ser apagada no painel: Edge Functions > carga-fotos > Delete.
 - Fotos antigas de 1010 e 5010 continuam no armazenamento (não apagadas).
+
+## 01/12: fotos extras
+
+- PR #48: produto.fotosExtra (cadastro + miniaturas na página do modelo). Vista vitrine ganhou coluna fotos.
+- 1010 e 5010: fotos antigas do short voltaram como extras. 12 detalhes de bolso do catálogo enviados como extras nas 9 refs (função carga-fotos usada de novo e desativada, v4 responde 410).
+
+## 01/12: teste completo lojista e representante
+
+- Contas teste.rep/teste.loja criadas, testadas e apagadas (função teste-acesso, desativada). Contador de pedidos voltou para 10.
+- Achado e corrigido: lojista/representante gravava pelo API pedido já Aprovado e com preço inventado. Gatilho docs_pedido_seguro (docs/sql/pedido-seguro.sql) força Pendente, recalcula preço e desconto Pix e recusa produto sem preço, exclusivo de outro rep e quantidade inválida.
+- Observação: grade do pedido mostra 6 cores mesmo para refs só Preto (cores vêm do padrão quando o produto não tem cores).
