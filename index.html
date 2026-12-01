@@ -180,6 +180,7 @@ table.gr{min-width:0}table.gr th.n,table.gr td:not(:first-child){text-align:cent
 .r2{display:flex;gap:8px;margin-bottom:8px;align-items:center}
 .r2 select,.r2 input{flex:1;width:auto;min-width:0}
 .lg-nome{font-size:30px!important;letter-spacing:.02em;line-height:1}.lg-novo{margin:14px 0 0;font-size:14px;color:var(--mut)}.lnk{background:none;border:0;padding:0;color:var(--ac);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.ac-tipo{display:flex;gap:18px}.ac-tipo label{display:flex;gap:6px;align-items:center;margin:0}.ac-tipo input{width:auto}
+.ped-acoes{flex-wrap:wrap;gap:8px}
 .pw{display:flex;gap:6px;align-items:center}.pw-regras{list-style:none;margin:-4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 12px;font-size:13px;color:var(--mut)}.pw-regras li.ok{color:var(--ok,#1a7f37);font-weight:600}button.pri:disabled{opacity:.45;cursor:not-allowed}.pw input{flex:1;min-width:0}.olho{padding:6px 10px!important}
 .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
 .login-account-list{max-height:180px;overflow-y:auto}
@@ -2327,6 +2328,8 @@ const lojaVinculada=ownerId&&role!=='lojista'?S.lojas.find(x=>x.id===ownerId):nu
 if(ownerId&&role!=='lojista'&&(!lojaVinculada||lojaVinculada.nome!==nomeCliente))throw new Error('A loja selecionada não corresponde ao cliente do pedido.');
 await db.collection('pedidos').add({numero,cliente:nomeCliente,data:f.data,repId,repNome,itens,pag:f.pag,desc:descPag(f.pag,pedSub({itens})),...(f.prazo?{prazo:f.prazo}:{}),status:'Pendente'},ownerId);
 if(fl.length)setTimeout(()=>aviso('Pedido salvo. Sem estoque: '+txtFalta(fl)+'. Depois de aprovado, o pedido entra em A fabricar.'),200);
+// e-mail automático com o PDF para loja e representante (em segundo plano; falha não afeta o pedido salvo)
+setTimeout(()=>{const o=[...S.pedidos].reverse().find(x=>x.cliente===nomeCliente&&!x.emailEnviadoEm);if(o)enviarPedidoEmail(o,false).then(m=>{if(!fl.length)aviso('Pedido #'+o.numero+' salvo. '+m)}).catch(e=>console.warn('e-mail do pedido',e))},900);
 });
 modalResumo(pedResumo,'Resumo do pedido');$('#dlg .vit-wrap')?.classList.add('ped-wrap');
 }
@@ -2674,10 +2677,58 @@ if(o.ordemId){aviso('Apague a ordem de corte deste pedido antes.');return}
 if(!await confirma('Excluir o pedido #'+o.numero+'?'))return;
 await db.doc('pedidos/'+id).delete();
 }
+// ===== pedido em PDF, WhatsApp e e-mail =====
+let jsPdfProm=null;
+function carregaJsPdf(){return jsPdfProm||(jsPdfProm=scr('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').catch(e=>{jsPdfProm=null;throw e}))}
+const pedArq=o=>`Pedido-${o.numero||'s-n'}-${String(o.cliente||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)}.pdf`;
+const pedRep=o=>rep(o.repId)?.nome||o.repNome||'—';
+function pedResumoTxt(o){
+const L=[`*OUTLINE · Pedido #${o.numero}*`,`Cliente: ${o.cliente||'—'}`,`Representante: ${pedRep(o)}`,`Data: ${dataBR(o.data)} · Situação: ${o.status||'Pendente'}`,''];
+const g={};(o.itens||[]).forEach(i=>{const k=(i.desc||'')+' · '+(i.cor||'');(g[k]=g[k]||[]).push(i.tam+': '+i.qtd)});
+Object.entries(g).forEach(([k,v])=>L.push(`• ${k} → ${v.join(', ')}`));
+L.push('',`Peças: ${(o.itens||[]).reduce((a,i)=>a+(+i.qtd||0),0)}`,`Pagamento: ${(PAG[o.pag]||'não informado').split(' — ')[0]}${o.prazo?` · Prazo: ${dataBR(o.prazo)}`:''}`);
+if(+o.desc)L.push(`Subtotal: ${brl(pedSub(o))} · Desconto: −${brl(+o.desc)}`);
+L.push(`*Total: ${brl(pedTotal(o))}*`);return L.join('\n')}
+async function pedidoPdf(o){
+await carregaJsPdf();const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+const W=210,M=14;let y=18;const lin=(x1,y1,x2,y2,c=[220,220,218])=>{doc.setDrawColor(...c);doc.line(x1,y1,x2,y2)};
+doc.setFillColor(14,14,15);doc.rect(0,0,W,26,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('OUTLINE',M,16);
+doc.setFontSize(12);doc.setTextColor(249,115,22);doc.text(`Pedido #${o.numero}`,W-M,16,{align:'right'});
+y=36;doc.setTextColor(20,20,20);doc.setFontSize(10);
+const campo=(rot,val,x,yy)=>{doc.setFont('helvetica','normal');doc.setTextColor(110,110,110);doc.text(rot,x,yy);doc.setFont('helvetica','bold');doc.setTextColor(20,20,20);doc.text(String(val||'—'),x,yy+5)};
+campo('Cliente',o.cliente,M,y);campo('Representante',pedRep(o),M+95,y);y+=13;
+campo('Data do pedido',dataBR(o.data),M,y);campo('Situação',o.status||'Pendente',M+48,y);campo('Pagamento',(PAG[o.pag]||'não informado').split(' — ')[0],M+95,y);campo('Prazo de entrega',o.prazo?dataBR(o.prazo):'—',M+143,y);y+=15;
+// tabela: uma linha por produto+cor, colunas por tamanho
+const tams=SZ.filter(t=>(o.itens||[]).some(i=>i.tam===t));const g={};
+(o.itens||[]).forEach(i=>{const k=(i.prodId||i.desc)+'|'+(i.cor||'');const x=g[k]=g[k]||{desc:i.desc||'',cor:i.cor||'',q:{},tot:0,val:0};x.q[i.tam]=(x.q[i.tam]||0)+(+i.qtd||0);x.tot+=+i.qtd||0;x.val+=(+i.qtd||0)*(+i.preco||0)});
+const cw=Math.min(11,62/Math.max(1,tams.length)),xT=M+82,xQ=xT+tams.length*cw+2,xV=W-M;
+doc.setFillColor(244,244,242);doc.rect(M,y-5,W-2*M,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(80,80,80);
+doc.text('PRODUTO',M+2,y);doc.text('COR',M+58,y);tams.forEach((t,k)=>doc.text(t,xT+k*cw+cw/2,y,{align:'center'}));doc.text('PEÇAS',xQ+8,y,{align:'right'});doc.text('VALOR',xV-2,y,{align:'right'});y+=8;
+doc.setFont('helvetica','normal');doc.setTextColor(20,20,20);doc.setFontSize(9);
+Object.values(g).forEach(x=>{if(y>270){doc.addPage();y=20}
+ doc.text(doc.splitTextToSize(x.desc,54)[0],M+2,y);doc.text(x.cor||'—',M+58,y);tams.forEach((t,k)=>{if(x.q[t])doc.text(String(x.q[t]),xT+k*cw+cw/2,y,{align:'center'})});
+ doc.text(String(x.tot),xQ+8,y,{align:'right'});doc.text(brl(x.val),xV-2,y,{align:'right'});lin(M,y+3,W-M,y+3);y+=8});
+y+=4;const pc=(o.itens||[]).reduce((a,i)=>a+(+i.qtd||0),0);doc.setFontSize(10);
+const tot=(rot,val,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.text(rot,xV-48,y);doc.text(val,xV-2,y,{align:'right'});y+=6};
+tot('Peças',String(pc));if(+o.desc){tot('Subtotal',brl(pedSub(o)));tot('Desconto Pix',`- ${brl(+o.desc)}`)}doc.setFontSize(12);tot('Total',brl(pedTotal(o)),true);
+doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(130,130,130);doc.text(`OUTLINE Confecção · gerado em ${new Date().toLocaleString('pt-BR')}`,M,290);
+return new Blob([doc.output('arraybuffer')],{type:'application/pdf'})}
+const ocupado=async(btn,txt,f)=>{const t0=btn?.textContent;if(btn){btn.disabled=true;btn.textContent=txt}try{return await f()}catch(e){aviso(e.message||'Não foi possível concluir.')}finally{if(btn){btn.disabled=false;btn.textContent=t0}}};
+function pedBaixar(id,btn){const o=S.pedidos.find(x=>x.id===id);if(!o)return;return ocupado(btn,'Gerando…',async()=>{const b=await pedidoPdf(o);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=pedArq(o);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)})}
+function pedWhats(id,btn){const o=S.pedidos.find(x=>x.id===id);if(!o)return;return ocupado(btn,'Abrindo…',async()=>{const txt=pedResumoTxt(o);
+ try{const f=new File([await pedidoPdf(o)],pedArq(o),{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:`Pedido #${o.numero}`,text:txt});return}}catch(e){if(e?.name==='AbortError')return}
+ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener')})}
+function pedEmail(id,btn){const o=S.pedidos.find(x=>x.id===id);if(!o)return;return ocupado(btn,'Enviando…',async()=>{const r=await enviarPedidoEmail(o,true);aviso(r)})}
+async function enviarPedidoEmail(o,manual){
+const b=await pedidoPdf(o),b64=await new Promise((ok,er)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=er;fr.readAsDataURL(b)});
+const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Sessão expirada. Entre novamente.');
+const res=await fetch(SB_URL+'/functions/v1/enviar-pedido',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({pedidoId:o.id,pdf:b64,arquivo:pedArq(o),resumo:pedResumoTxt(o).replace(/\*/g,''),manual:!!manual})});
+const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'Não foi possível enviar o e-mail.');
+return j.para?.length?'E-mail com o PDF enviado para: '+j.para.join(', '):'Ninguém com e-mail cadastrado para receber este pedido.'}
 function verPed(id){
 const o=S.pedidos.find(x=>x.id===id);
 const d=$('#dlg');
-d.innerHTML=`<h3>Pedido #${o.numero} · ${esc(o.cliente)}</h3><div class="tw"><table><tr><th>Produto</th><th>Cor</th><th>Tam.</th><th class="n">Qtd</th><th class="n">Unit.</th><th class="n">Subtotal</th></tr>${o.itens.map(i=>`<tr><td>${esc(i.desc)}</td><td>${esc(i.cor||'—')}</td><td>${esc(i.tam)}</td><td class="n">${i.qtd}</td><td class="n">${brl(i.preco)}</td><td class="n">${brl(i.qtd*i.preco)}</td></tr>`).join('')}</table></div><p>Forma de pagamento: ${esc(PAG[o.pag]||'não informado')}<br>Prazo de entrega: ${o.prazo?esc(String(o.prazo).split('-').reverse().join('/')):'não informado'}</p><p>${+o.desc?`Subtotal: ${brl(pedSub(o))} · Desconto: −${brl(+o.desc)}<br>`:''}<b>Total: ${brl(pedTotal(o))}</b></p><div class="row end"><button class="pri" onclick="dlg.close()">Fechar</button></div>`;
+d.innerHTML=`<h3>Pedido #${o.numero} · ${esc(o.cliente)}</h3><div class="tw"><table><tr><th>Produto</th><th>Cor</th><th>Tam.</th><th class="n">Qtd</th><th class="n">Unit.</th><th class="n">Subtotal</th></tr>${o.itens.map(i=>`<tr><td>${esc(i.desc)}</td><td>${esc(i.cor||'—')}</td><td>${esc(i.tam)}</td><td class="n">${i.qtd}</td><td class="n">${brl(i.preco)}</td><td class="n">${brl(i.qtd*i.preco)}</td></tr>`).join('')}</table></div><p>Forma de pagamento: ${esc(PAG[o.pag]||'não informado')}<br>Prazo de entrega: ${o.prazo?esc(String(o.prazo).split('-').reverse().join('/')):'não informado'}</p><p>${+o.desc?`Subtotal: ${brl(pedSub(o))} · Desconto: −${brl(+o.desc)}<br>`:''}<b>Total: ${brl(pedTotal(o))}</b></p><div class="row end ped-acoes"><button class="ghost" onclick="pedBaixar('${o.id}',this)">Baixar PDF</button><button class="ghost" onclick="pedWhats('${o.id}',this)">WhatsApp</button><button class="ghost" onclick="pedEmail('${o.id}',this)">Enviar por e-mail</button><button class="pri" onclick="dlg.close()">Fechar</button></div>`;
 d.showModal();
 }
 

@@ -136,3 +136,10 @@ Sugestão feita ao dono, aguardando resposta:
 
 - Função solicitar_cadastro (docs/sql/autocadastro.sql, aplicada): pré-cadastro pendente pela tela de login, campos em lista fechada, usuário único, 10/hora.
 - App (na branch): link Quero me cadastrar no login; painel avisa cadastros novos; aba Cadastros > Representante virou tabela com Criar representante (antes mostrava só o Uberdan).
+
+## 01/12: pedido em PDF, WhatsApp e e-mail
+
+- App (na branch): botões Baixar PDF (jsPDF sob demanda), WhatsApp (compartilha o PDF no celular; resumo em texto no computador) e Enviar por e-mail no pedido; e-mail automático ao criar.
+- Função enviar-pedido (publicada): destinatários só dos cadastros (loja por store_name = cliente; rep por rep_id e aba Representantes); automático 1 vez por pedido; reenvio 1 a cada 2 min. Testada com contas temporárias (apagadas).
+- Autocadastro: campos do cadastro do admin, lojista obriga representante (representantes_publicos), aviso por e-mail ao admin (função novo-cadastro).
+- 2 lojistas sem e-mail no cadastro: não recebem o pedido por e-mail até completar.
