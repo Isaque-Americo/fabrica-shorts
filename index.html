@@ -105,7 +105,8 @@ a.c:hover{border-color:var(--ac)}
 a.pn-at:hover,.pn-st a:hover{outline:2px solid var(--ac)}
 @media (max-width:900px){.pn-st{grid-template-columns:repeat(3,1fr)}}
 .pn-g{display:grid;grid-template-columns:1.5fr 1fr;gap:12px}
-.pn-bars{display:flex;align-items:flex-end;gap:8px;height:120px}.pn-bars div{flex:1;background:var(--bd);border-radius:4px 4px 0 0}
+.pn-bars{display:flex;align-items:flex-end;gap:8px;height:140px;padding-top:20px}.pn-bars div{flex:1;background:var(--bd);border-radius:4px 4px 0 0;position:relative;transition:filter .15s}.pn-bars div:hover{filter:brightness(1.25)}.pn-bars div.at{background:var(--fill)}.pn-bars span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3px;font-size:11px;font-weight:600;white-space:nowrap;color:var(--tx,inherit)}
+.pn-mes{display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}.pn-mes b{color:#fff}.pn-dk .pn-var.up{color:#86efac}.pn-dk .pn-var.dn{color:#fca5a5}.pn-val{display:block;font-size:11px;color:var(--mut);margin-top:2px}.pn-bx .al{position:relative;padding-right:20px}.pn-seta{position:absolute;right:2px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:18px}
 .pn-lb{display:flex;gap:8px;font-size:11px;color:var(--mut);margin-top:4px}.pn-lb span{flex:1;text-align:center}
 .al{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--bd);color:inherit;text-decoration:none}.al:last-child{border-bottom:0}
 .c .al b{font-size:inherit}a.al:hover b{color:var(--ac)}
@@ -1031,10 +1032,11 @@ const soma=l=>l.reduce((a,o)=>a+pedTotal(o),0);
 const mesDe=o=>{const m=/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(o.data||'');return m?m[1]*12+(m[2]-1):null};
 const h=hoje.getFullYear()*12+hoje.getMonth(),noMes=k=>soma(ok.filter(o=>mesDe(o)===k)),ant=noMes(h-1);
 const etapas={Pendente:0,Aprovado:0,'Em corte':0,Faturado:0,Enviado:0,Entregue:0};
-pedidos.forEach(o=>{const s=st(o)==='Aprovado'&&o.ordemId?'Em corte':st(o);if(s in etapas)etapas[s]++});
+const valEt={};pedidos.forEach(o=>{const s=st(o)==='Aprovado'&&o.ordemId?'Em corte':st(o);if(s in etapas){etapas[s]++;valEt[s]=(valEt[s]||0)+pedTotal(o)}});
 const ROT=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const atencao=[['aprovar',etapas.Pendente],['semMolde',produtos.filter(p=>!temMolde(p)).length],['estoqueBaixo',produtos.filter(p=>tot(p)<=(+p.min||0)).length],['semRep',ok.filter(o=>!reps.some(r=>r.id===o.repId)).length]].filter(([,n])=>n>0).map(([tipo,n])=>({tipo,n}));
-return {vendido:soma(ok),aprovado:soma(pedidos.filter(o=>['Aprovado','Faturado','Enviado','Entregue'].includes(o.status))),varPct:ant?Math.round((noMes(h)-ant)/ant*100):null,etapas,meses:[5,4,3,2,1,0].map(i=>({rot:ROT[(h-i)%12],v:noMes(h-i)})),atencao};
+const nMes=ok.filter(o=>mesDe(o)===h).length;
+return {mesAtual:noMes(h),mesAnt:ant,rotAnt:ROT[(h-1)%12],nMes,valEt,vendido:soma(ok),aprovado:soma(pedidos.filter(o=>['Aprovado','Faturado','Enviado','Entregue'].includes(o.status))),varPct:ant?Math.round((noMes(h)-ant)/ant*100):null,etapas,meses:[5,4,3,2,1,0].map(i=>({rot:ROT[(h-i)%12],v:noMes(h-i)})),atencao};
 }
 const PAG={pix:'Pix (à vista) — 5% de desconto',transferencia:'Transferência bancária',boleto:'Boleto',cheque:'Cheque'};
 const descPag=(pag,sub)=>pag==='pix'?Math.round(sub*5)/100:0;
@@ -1277,13 +1279,14 @@ const hs=[...hr.cells].map(c=>c.textContent.trim());
 }
 new MutationObserver(()=>rotula($('#dlg'))).observe($('#dlg'),{childList:true});
 
+const kbrl=v=>v>=1e6?'R$ '+nf(v/1e6,1)+' mi':v>=1000?'R$ '+nf(v/1000,1).replace(/,0$/,'')+' mil':'R$ '+Math.round(v);
 function painel(){
 if(appProfile?.role==='representante')return painelRepresentante();
 const ok=S.pedidos.filter(o=>!['Cancelado','Recusado'].includes(o.status));
 const hoje=new Date(),D=painelDados(S.pedidos,S.produtos,S.reps,hoje);
 const pecas=S.produtos.reduce((a,p)=>a+tot(p),0);
 const fab=fabricarLista().reduce((a,x)=>a+x.f,0);
-const linhas=S.reps.map(r=>{const v=ok.filter(o=>o.repId===r.id).reduce((a,o)=>a+pedTotal(o),0);return `<tr><td>${esc(r.nome)}</td><td>${esc(r.regiao)}</td><td class="n">${brl(v)}</td><td class="n">${r.com||0}%</td><td class="n">${brl(v*(r.com||0)/100)}</td></tr>`}).join('');
+const linhas=S.reps.map(r=>{const l=ok.filter(o=>o.repId===r.id);return {r,n:l.length,v:l.reduce((a,o)=>a+pedTotal(o),0)}}).sort((a,b)=>b.v-a.v).map(({r,n,v})=>`<tr><td>${esc(r.nome)}</td><td>${esc(r.regiao||'—')}</td><td class="n">${n}</td><td class="n">${brl(v)}</td><td class="n">${nf(+r.com||0,1).replace(/,0$/,'')}%</td><td class="n"><b>${brl(v*(r.com||0)/100)}</b></td></tr>`).join('');
 // atalho só vira link se o admin pode ver a aba de destino
 const vai=(aba,f,cls,html)=>pode(Acesso.ABA_AREA[aba],'ver')?`<a class="${cls}" href="#" onclick="return irPara('${aba}'${f?`,'${f}'`:''})">${html}</a>`:`<div class="${cls}">${html}</div>`;
 const hr=hoje.getHours(),ola=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
@@ -1291,19 +1294,19 @@ const dia=hoje.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'l
 const vp=D.varPct;
 const maior=Math.max(...D.meses.map(m=>m.v))||1;
 const AT={aprovar:[n=>`<b>${n} pedido(s)</b> esperando aprovação`,'pedidos','Pendente','var(--fill)'],semMolde:[n=>`<b>${n} produto(s) sem molde</b>: não entram em pedido`,'produtos','','var(--bad)'],estoqueBaixo:[n=>`<b>${n} produto(s)</b> com estoque no mínimo ou abaixo`,'produtos','','var(--warn)'],semRep:[n=>`<b>${n} pedido(s)</b> com representante sem cadastro: não entram na comissão`,'pedidos','','var(--mut)']};
-const atencao=D.atencao.map(({tipo,n})=>{const [txt,aba,f,cor]=AT[tipo];return vai(aba,f,'al',`<span class="dot" style="background:${cor}"></span><span>${txt(n)}</span>`)}).join('');
+const atencao=D.atencao.map(({tipo,n})=>{const [txt,aba,f,cor]=AT[tipo];return vai(aba,f,'al',`<span class="dot" style="background:${cor}"></span><span>${txt(n)}</span><span class="pn-seta" aria-hidden="true">›</span>`)}).join('');
 return `<div class="pn-top"><div><small>${esc(dia[0].toUpperCase()+dia.slice(1))}</small><h2 class="num">${ola}, ${esc(appProfile?.contact_name||'Admin')}</h2></div>${pode('pedidos')?'<button class="pri" onclick="fPed()">+ Novo pedido</button>':''}</div>
  <div class="cards pn-cards">
- ${vai('pedidos','','c pn-dk',`<small>Vendido</small><b class="num">${brl(D.vendido)}</b><small>Aprovado: ${brl(D.aprovado)}</small>${vp!==null?`<small class="pn-var">${vp>=0?'▲':'▼'} ${Math.abs(vp)}% sobre o mês anterior</small>`:''}`)}
+ ${vai('pedidos','','c pn-dk',`<small>Vendido no total</small><b class="num">${brl(D.vendido)}</b><small>Já aprovado: ${brl(D.aprovado)}</small><span class="pn-mes"><small>${esc(D.meses[5].rot)}: <b>${brl(D.mesAtual)}</b> · ${D.nMes} pedido(s)</small>${D.mesAtual===0&&D.mesAnt>0?`<small class="pn-var">Ainda sem vendas este mês · ${esc(D.rotAnt)}: ${brl(D.mesAnt)}</small>`:vp!==null?`<small class="pn-var ${vp>=0?'up':'dn'}">${vp>=0?'▲':'▼'} ${Math.abs(vp)}% vs ${esc(D.rotAnt)}</small>`:''}</span>`)}
  ${vai('pedidos','Pendente','c',`<small>Para aprovar</small><b class="num pn-lj">${D.etapas.Pendente}</b><small>pedidos pendentes</small>`)}
  ${vai('fabricar','','c',`<small>A fabricar</small><b class="num">${fab}</b><small>peças</small>`)}
  ${vai('estoque','','c',`<small>Em estoque</small><b class="num">${pecas}</b><small>peças · ${S.produtos.length} produto(s)</small>`)}</div>
- <section class="c pn-bx"><h3>Caminho dos pedidos</h3><div class="pn-st">${Object.entries(D.etapas).map(([s,n])=>vai('pedidos',s==='Em corte'?'Aprovado':s,s==='Pendente'&&n?'pn-at':'',`<small>${s}</small><b class="num">${n}</b>`)).join('')}</div></section>
+ <section class="c pn-bx"><h3>Caminho dos pedidos</h3><div class="pn-st">${Object.entries(D.etapas).map(([s,n])=>vai('pedidos',s==='Em corte'?'Aprovado':s,s==='Pendente'&&n?'pn-at':'',`<small>${s}</small><b class="num">${n}</b>${n?`<small class="pn-val">${brl(D.valEt[s]||0)}</small>`:''}`)).join('')}</div></section>
  <div class="pn-g">
- <section class="c pn-bx"><h3>Vendas por mês</h3><div class="pn-bars">${D.meses.map((m,i)=>`<div title="${m.rot}: ${brl(m.v)}" style="height:${Math.max(2,m.v/maior*100)}%${i===5?';background:var(--fill)':''}"></div>`).join('')}</div><div class="pn-lb">${D.meses.map(m=>`<span>${m.rot}</span>`).join('')}</div></section>
+ <section class="c pn-bx"><h3>Vendas por mês</h3><div class="pn-bars">${D.meses.map((m,i)=>`<div title="${m.rot}: ${brl(m.v)}" class="${i===5?'at':''}" style="height:${Math.max(2,m.v/maior*100)}%">${m.v?`<span>${kbrl(m.v)}</span>`:''}</div>`).join('')}</div><div class="pn-lb">${D.meses.map(m=>`<span>${m.rot}</span>`).join('')}</div></section>
  <section class="c pn-bx"><h3>Precisa de atenção</h3>${atencao||'<p class="mut">Nada pendente.</p>'}</section></div>
  <div class="bar"><h2>Vendas e comissões por representante</h2></div>
- <div class="tw"><table><tr><th>Representante</th><th>Região</th><th class="n">Vendas</th><th class="n">Comissão %</th><th class="n">A pagar</th></tr>${linhas||'<tr><td colspan="5" class="empty">Cadastre representantes e pedidos para ver os números.</td></tr>'}</table></div>`;
+ <div class="tw"><table><tr><th>Representante</th><th>Região</th><th class="n">Pedidos</th><th class="n">Vendas</th><th class="n">Comissão %</th><th class="n">A pagar</th></tr>${linhas||'<tr><td colspan="6" class="empty">Cadastre representantes e pedidos para ver os números.</td></tr>'}</table></div>`;
 }
 function painelRepresentante(){
 const r=rep(appProfile.rep_id)||S.reps[0]||{};
