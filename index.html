@@ -990,7 +990,7 @@ let db=null,tab='painel',ready=false;
 const $=s=>document.querySelector(s);
 const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const CORES_BASE=['Preto','Marinho','Chumbo','Petróleo','Verde militar','Gelo'];
+const CORES_BASE=['Preto','Marinho','Chumbo','Verde militar']; // cores padrão da fábrica; outras cores só aparecem se o produto tiver estoque nelas
 const tot=p=>Object.values(ests(p)).reduce((a,c)=>a+SZ.reduce((b,s)=>b+(+c[s]||0),0),0);
 // valor do estoque: G1–G4 tem preço e custo próprios, então o valor vem tamanho a tamanho.
 // vlr(éG) devolve o valor unitário da faixa; ver valEst(p, g=>…) nas chamadas
@@ -999,7 +999,7 @@ function ests(p){const e=(p&&p.est)||{};return Object.values(e).some(x=>typeof x
 function estQ(p,c,t){return +((ests(p)[c]||{})[t])||0}
 function coresDe(p,extra=[]){
 const e=ests(p),L=[...CORES_BASE];
-Object.keys(e).forEach(c=>{const s=SZ.reduce((a,t)=>a+(+(e[c]||{})[t]||0),0);if(!L.includes(c)&&(c!=='Sem cor'||s>0))L.push(c)});
+Object.keys(e).forEach(c=>{const s=SZ.reduce((a,t)=>a+(+(e[c]||{})[t]||0),0);if(!L.includes(c)&&s>0)L.push(c)});
 extra.forEach(c=>{if(!L.includes(c))L.push(c)});
 return L;
 }
