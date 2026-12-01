@@ -338,7 +338,7 @@ button.pri{transition:transform 160ms var(--eo),background-color 160ms ease,bord
 /* modelos: foto grande sem moldura, nome e referência embaixo (sem preço), contagem e ordenação */
 .lp-grade{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:36px clamp(12px,1.6vw,20px)}
 .lp-card{border:0;border-radius:0;background:transparent}
-.lp-ft{background:#ececea;overflow:hidden}
+.lp-ft{background:#ececea;overflow:hidden}.lp-ft img.frente{object-fit:contain;mix-blend-mode:multiply}
 .lp-ft img{transition:opacity 260ms var(--eo),filter 260ms var(--eo),transform 700ms var(--eo)}
 @media (hover:hover) and (pointer:fine){.lp-card:hover{border-color:transparent}.lp-card:hover .lp-ft img{transform:scale(1.04)}}
 .lp-txt{padding:12px 2px 0}
@@ -749,7 +749,10 @@ if(!('IntersectionObserver' in window))entra();
 else{const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){entra();io.disconnect()}},{threshold:.35});io.observe(logo)}
 // 3 passos: em ciclo enquanto a faixa está na tela (pausa fora dela); em movimento reduzido fica tudo parado e visível
 {const ps=document.querySelector('.lp-passos');if(ps&&'IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){ps.classList.add('anima');const io2=new IntersectionObserver(es=>{ps.classList.toggle('vivo',es.some(x=>x.isIntersecting))},{threshold:.4});io2.observe(ps.querySelector('ol'))}}
-const {data,error}=await sb.from('vitrine').select('ref,nome,img_frente,img_costas').order('ref');
+let {data,error}=await sb.from('vitrine').select('ref,nome,img_frente,img_costas,fotos').order('ref');
+if(error)({data,error}=await sb.from('vitrine').select('ref,nome,img_frente,img_costas').order('ref'));
+// cartão: foto do short (1ª foto extra) na frente; ao passar o mouse, a foto com modelo
+(data||[]).forEach(p=>{const s=Array.isArray(p.fotos)&&p.fotos[0];if(s){p.img_costas=p.img_frente||p.img_costas;p.img_frente=s}});
 const g=document.getElementById('lp-grade');
 if(!g)return; // o visitante já clicou em Entrar enquanto carregava
 if(error){console.error(error);g.innerHTML='<p class="lp-vazio">Não consegui carregar os modelos agora. Atualize a página.</p>';return}
