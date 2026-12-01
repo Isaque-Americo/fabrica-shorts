@@ -106,7 +106,7 @@ a.pn-at:hover,.pn-st a:hover{outline:2px solid var(--ac)}
 @media (max-width:900px){.pn-st{grid-template-columns:repeat(3,1fr)}}
 .pn-g{display:grid;grid-template-columns:1.5fr 1fr;gap:12px}
 .pn-bars{display:flex;align-items:flex-end;gap:8px;height:140px;padding-top:20px}.pn-bars div{flex:1;background:var(--bd);border-radius:4px 4px 0 0;position:relative;transition:filter .15s}.pn-bars div:hover{filter:brightness(1.25)}.pn-bars div.at{background:var(--fill)}.pn-bars span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3px;font-size:11px;font-weight:600;white-space:nowrap;color:var(--tx,inherit)}
-.pn-mes{display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}.pn-mes b{color:#fff}.pn-dk .pn-var.up{color:#86efac}.pn-dk .pn-var.dn{color:#fca5a5}.pn-val{display:block;font-size:11px;color:var(--mut);margin-top:2px}.pn-bx .al{position:relative;padding-right:20px}.pn-seta{position:absolute;right:2px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:18px}
+.pn-mes{display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12)}.pn-mes b{color:#fff}.pn-dk .pn-var.up{color:#86efac}.pn-dk .pn-var.dn{color:#fca5a5}.pn-val{display:block;font-size:11px;color:var(--mut);margin-top:2px}.pn-bx .al{position:relative;padding-right:20px}.pn-det{display:block;color:var(--mut);font-size:12px;margin-top:2px;line-height:1.4}.pn-g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pn-g>*,.pn-g2>*{min-width:0}.pn-bx .tw{overflow-x:auto;max-width:100%}@media (max-width:900px){.pn-g2{grid-template-columns:1fr}}.pn-top5{list-style:none;margin:0;padding:0;counter-reset:t}.pn-top5 li{display:grid;grid-template-columns:22px 64px 1fr auto auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd);counter-increment:t;font-size:14px}.pn-top5 li:last-child{border-bottom:0}.pn-top5 li::before{content:counter(t);color:var(--mut);font-weight:700}.pn-ref{font-weight:700}.pn-nm{position:relative;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-bottom:5px}.pn-nm i{position:absolute;left:0;bottom:0;height:3px;border-radius:2px;background:var(--fill)}.pn-top5 small{color:var(--mut);min-width:84px;text-align:right}.pn-top5.sem-valor li{grid-template-columns:22px 64px 1fr auto}.pn-top5 b{font-family:inherit!important;font-size:14px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:0!important;margin:0!important;display:inline!important;white-space:nowrap}.pn-top5 .pn-ref{font-size:14px}.pn-seta{position:absolute;right:2px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:18px}
 .pn-lb{display:flex;gap:8px;font-size:11px;color:var(--mut);margin-top:4px}.pn-lb span{flex:1;text-align:center}
 .al{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--bd);color:inherit;text-decoration:none}.al:last-child{border-bottom:0}
 .c .al b{font-size:inherit}a.al:hover b{color:var(--ac)}
@@ -967,8 +967,8 @@ const SZ=['P','M','G','GG','G1','G2','G3','G4'];
 const ST=['Pendente','Aprovado','Recusado','Faturado','Enviado','Entregue','Cancelado'];
 const TABS_ADMIN=[['painel','Painel'],['produtos','Produtos'],['materia','Matéria-prima'],['pedidos','Pedidos'],['fabricar','A fabricar'],['moldes','Moldes'],['corte','Ordens de corte'],['reps','Representantes'],['cadastros','Cadastros'],['estoque','Estoque']];
 const GRUPOS_ADMIN=[['VISÃO GERAL',['painel']],['VENDAS',['pedidos','reps','cadastros']],['PRODUÇÃO',['fabricar','corte','moldes']],['CATÁLOGO',['produtos','materia','estoque']],['',['administradores']]];
-const TABS_LOJISTA=[['catalogo','Catálogo'],['pedidos','Pedidos']];
-const TABS_REP=[['painel','Comissões'],['catalogo','Catálogo'],['pedidos','Pedidos']];
+const TABS_LOJISTA=[['painel','Meu resumo'],['catalogo','Catálogo'],['pedidos','Pedidos']];
+const TABS_REP=[['painel','Painel'],['catalogo','Catálogo'],['pedidos','Pedidos']];
 function iconForTab(k){
 switch(k){
 case 'painel':return 'dashboard';
@@ -1059,7 +1059,7 @@ profileButton.textContent=PERFIS[profile.role];
 profileButton.style.display='inline';
 }else $('#perfil-atual').textContent=PERFIS[profile.role];
 if(profile.must_change_password&&!recoveryRequested&&!recoveryMode)trocarSenha(true);
-tab=profile.role==='lojista'?'catalogo':profile.role==='representante'?'painel':'painel';
+tab=profile.role==='lojista'?'painel':profile.role==='representante'?'painel':'painel';
 db=sbDb();
 if(db){
 let n=0;
@@ -1095,6 +1095,7 @@ a.innerHTML=({painel,produtos,catalogo,materia,pedidos,fabricar,reps,cadastros,e
 rotula(a);
 if(tab==='administradores'&&!adminAccounts.length&&!adminAccountsLoading&&!adminAccountsError)carregarAdministradores();
 if(tab==='moldes'&&!moldesCarregado&&!moldesCarregando)carregarListaMoldes();
+if(tab==='painel'&&appProfile?.role==='lojista')maisPedidosLojas();
 }
 
 // Aba Moldes: um lugar só para criar, digitalizar e abrir molde já feito (antes eram dois itens soltos no menu)
@@ -1280,8 +1281,26 @@ const hs=[...hr.cells].map(c=>c.textContent.trim());
 new MutationObserver(()=>rotula($('#dlg'))).observe($('#dlg'),{childList:true});
 
 const kbrl=v=>v>=1e6?'R$ '+nf(v/1e6,1)+' mi':v>=1000?'R$ '+nf(v/1000,1).replace(/,0$/,'')+' mil':'R$ '+Math.round(v);
+// ===== peças comuns dos painéis (admin, representante, lojista) =====
+const PN_ABERTO=o=>!['Entregue','Cancelado','Recusado'].includes(o.status||'Pendente');
+const dataBR=s=>String(s||'').slice(0,10).split('-').reverse().join('/');
+const diasAte=(s,hoje)=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');if(!m)return null;const d=new Date(+m[1],m[2]-1,+m[3]),h=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate());return Math.round((d-h)/864e5)};
+// prazos e pedidos parados: atrasado = prazo já passou e não entregue; proximo = entrega em até 7 dias; parado = pendente há mais de 3 dias
+function pnPrazos(pedidos,hoje){const ab=pedidos.filter(PN_ABERTO);
+return {atrasados:ab.filter(o=>{const d=diasAte(o.prazo,hoje);return d!==null&&d<0}),proximos:ab.filter(o=>{const d=diasAte(o.prazo,hoje);return d!==null&&d>=0&&d<=7}),parados:ab.filter(o=>(o.status||'Pendente')==='Pendente'&&(diasAte(o.data,hoje)??0)<-3)}}
+// modelos mais pedidos no período (dias), por peças
+function pnTop(pedidos,hoje,dias=30,n=5){const lim=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()-dias),m={};
+pedidos.filter(o=>!['Cancelado','Recusado'].includes(o.status||'Pendente')).forEach(o=>{const dd=diasAte(o.data,hoje);if(dd===null||dd<-dias)return;(o.itens||[]).forEach(i=>{const p=prod(i.prodId),k=i.prodId||i.desc;const x=m[k]=m[k]||{ref:p?.ref||String(i.desc||'').split(' ')[0]||'—',nome:p?.nome||String(i.desc||'').split(' ').slice(1).join(' '),pecas:0,valor:0};x.pecas+=+i.qtd||0;x.valor+=(+i.qtd||0)*(+i.preco||0)})});
+return Object.values(m).sort((a,b)=>b.pecas-a.pecas).slice(0,n)}
+const pnTopHtml=(l,vazio)=>{if(!l.length)return `<p class="mut">${vazio}</p>`;const mx=l[0].pecas||1;return `<ol class="pn-top5">${l.map(x=>`<li><span class="pn-ref">${esc(x.ref)}</span><span class="pn-nm">${esc(x.nome)}<i style="width:${Math.max(4,x.pecas/mx*100)}%"></i></span><b>${x.pecas} pç</b><small>${brl(x.valor)}</small></li>`).join('')}</ol>`};
+const pnBarras=D=>{const maior=Math.max(...D.meses.map(m=>m.v))||1;return `<div class="pn-bars">${D.meses.map((m,i)=>`<div title="${m.rot}: ${brl(m.v)}" class="${i===5?'at':''}" style="height:${Math.max(2,m.v/maior*100)}%">${m.v?`<span>${kbrl(m.v)}</span>`:''}</div>`).join('')}</div><div class="pn-lb">${D.meses.map(m=>`<span>${m.rot}</span>`).join('')}</div>`};
+const pnCaminho=(D,vai)=>`<div class="pn-st">${Object.entries(D.etapas).map(([s,n])=>vai('pedidos',s==='Em corte'?'Aprovado':s,s==='Pendente'&&n?'pn-at':'',`<small>${s}</small><b class="num">${n}</b>${n?`<small class="pn-val">${brl(D.valEt[s]||0)}</small>`:''}`)).join('')}</div>`;
+const pnVar=(D)=>{const vp=D.varPct;return D.mesAtual===0&&D.mesAnt>0?`<small class="pn-var">Ainda sem pedidos este mês · ${esc(D.rotAnt)}: ${brl(D.mesAnt)}</small>`:vp!==null?`<small class="pn-var ${vp>=0?'up':'dn'}">${vp>=0?'▲':'▼'} ${Math.abs(vp)}% vs ${esc(D.rotAnt)}</small>`:''};
+const pnMesInfo=(pedidos,hoje)=>{const h=hoje.getFullYear()*12+hoje.getMonth(),l=pedidos.filter(o=>!['Cancelado','Recusado'].includes(o.status||'Pendente')&&(()=>{const m=/^(\d{4})-(\d{2})/.exec(o.data||'');return m&&m[1]*12+(m[2]-1)===h})());return {pecas:l.reduce((a,o)=>a+(o.itens||[]).reduce((b,i)=>b+(+i.qtd||0),0),0),ticket:l.length?l.reduce((a,o)=>a+pedTotal(o),0)/l.length:0}};
+const pnPrazoTxt=(o,hoje)=>{const d=diasAte(o.prazo,hoje);return d===null?'':d<0?`<span class="low">atrasado ${-d} dia(s)</span>`:d===0?'<span class="aviso">entrega hoje</span>':`entrega em ${d} dia(s)`};
 function painel(){
 if(appProfile?.role==='representante')return painelRepresentante();
+if(appProfile?.role==='lojista')return painelLojista();
 const ok=S.pedidos.filter(o=>!['Cancelado','Recusado'].includes(o.status));
 const hoje=new Date(),D=painelDados(S.pedidos,S.produtos,S.reps,hoje);
 const pecas=S.produtos.reduce((a,p)=>a+tot(p),0);
@@ -1294,10 +1313,16 @@ const dia=hoje.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'l
 const vp=D.varPct;
 const maior=Math.max(...D.meses.map(m=>m.v))||1;
 const AT={aprovar:[n=>`<b>${n} pedido(s)</b> esperando aprovação`,'pedidos','Pendente','var(--fill)'],semMolde:[n=>`<b>${n} produto(s) sem molde</b>: não entram em pedido`,'produtos','','var(--bad)'],estoqueBaixo:[n=>`<b>${n} produto(s)</b> com estoque no mínimo ou abaixo`,'produtos','','var(--warn)'],semRep:[n=>`<b>${n} pedido(s)</b> com representante sem cadastro: não entram na comissão`,'pedidos','','var(--mut)']};
-const atencao=D.atencao.map(({tipo,n})=>{const [txt,aba,f,cor]=AT[tipo];return vai(aba,f,'al',`<span class="dot" style="background:${cor}"></span><span>${txt(n)}</span><span class="pn-seta" aria-hidden="true">›</span>`)}).join('');
+const PZ=pnPrazos(S.pedidos,hoje),baixos=S.produtos.filter(p=>tot(p)<=(+p.min||0)).sort((a,b)=>tot(a)-tot(b));
+AT.estoqueBaixo[0]=n=>`<b>${n} produto(s)</b> com estoque no mínimo ou abaixo<small class="pn-det">${baixos.slice(0,3).map(p=>`${esc(p.ref)} · ${tot(p)} pç (mín. ${+p.min||0})`).join('<br>')}${n>3?'<br>…':''}</small>`;
+const extra=[PZ.atrasados.length&&vai('pedidos','','al',`<span class="dot" style="background:var(--bad)"></span><span><b>${PZ.atrasados.length} pedido(s) atrasado(s)</b>: prazo de entrega já passou<small class="pn-det">${PZ.atrasados.slice(0,3).map(o=>`#${o.numero} ${esc(o.cliente||'')} · ${dataBR(o.prazo)}`).join('<br>')}</small></span><span class="pn-seta" aria-hidden="true">›</span>`),
+PZ.proximos.length&&vai('pedidos','','al',`<span class="dot" style="background:var(--warn)"></span><span><b>${PZ.proximos.length} pedido(s)</b> com entrega nos próximos 7 dias<small class="pn-det">${PZ.proximos.slice(0,3).map(o=>`#${o.numero} ${esc(o.cliente||'')} · ${dataBR(o.prazo)}`).join('<br>')}</small></span><span class="pn-seta" aria-hidden="true">›</span>`),
+PZ.parados.length&&vai('pedidos','Pendente','al',`<span class="dot" style="background:var(--fill)"></span><span><b>${PZ.parados.length} pedido(s) parado(s)</b>: pendentes há mais de 3 dias</span><span class="pn-seta" aria-hidden="true">›</span>`)].filter(Boolean).join('');
+const MI=pnMesInfo(S.pedidos,hoje),TOP=pnTop(S.pedidos,hoje,30);
+const atencao=extra+D.atencao.map(({tipo,n})=>{const [txt,aba,f,cor]=AT[tipo];return vai(aba,f,'al',`<span class="dot" style="background:${cor}"></span><span>${txt(n)}</span><span class="pn-seta" aria-hidden="true">›</span>`)}).join('');
 return `<div class="pn-top"><div><small>${esc(dia[0].toUpperCase()+dia.slice(1))}</small><h2 class="num">${ola}, ${esc(appProfile?.contact_name||'Admin')}</h2></div>${pode('pedidos')?'<button class="pri" onclick="fPed()">+ Novo pedido</button>':''}</div>
  <div class="cards pn-cards">
- ${vai('pedidos','','c pn-dk',`<small>Vendido no total</small><b class="num">${brl(D.vendido)}</b><small>Já aprovado: ${brl(D.aprovado)}</small><span class="pn-mes"><small>${esc(D.meses[5].rot)}: <b>${brl(D.mesAtual)}</b> · ${D.nMes} pedido(s)</small>${D.mesAtual===0&&D.mesAnt>0?`<small class="pn-var">Ainda sem vendas este mês · ${esc(D.rotAnt)}: ${brl(D.mesAnt)}</small>`:vp!==null?`<small class="pn-var ${vp>=0?'up':'dn'}">${vp>=0?'▲':'▼'} ${Math.abs(vp)}% vs ${esc(D.rotAnt)}</small>`:''}</span>`)}
+ ${vai('pedidos','','c pn-dk',`<small>Vendido no total</small><b class="num">${brl(D.vendido)}</b><small>Já aprovado: ${brl(D.aprovado)}</small><span class="pn-mes"><small>${esc(D.meses[5].rot)}: <b>${brl(D.mesAtual)}</b> · ${D.nMes} pedido(s) · ${MI.pecas} pç${MI.ticket?` · média ${brl(MI.ticket)}`:''}</small>${D.mesAtual===0&&D.mesAnt>0?`<small class="pn-var">Ainda sem vendas este mês · ${esc(D.rotAnt)}: ${brl(D.mesAnt)}</small>`:vp!==null?`<small class="pn-var ${vp>=0?'up':'dn'}">${vp>=0?'▲':'▼'} ${Math.abs(vp)}% vs ${esc(D.rotAnt)}</small>`:''}</span>`)}
  ${vai('pedidos','Pendente','c',`<small>Para aprovar</small><b class="num pn-lj">${D.etapas.Pendente}</b><small>pedidos pendentes</small>`)}
  ${vai('fabricar','','c',`<small>A fabricar</small><b class="num">${fab}</b><small>peças</small>`)}
  ${vai('estoque','','c',`<small>Em estoque</small><b class="num">${pecas}</b><small>peças · ${S.produtos.length} produto(s)</small>`)}</div>
@@ -1305,15 +1330,64 @@ return `<div class="pn-top"><div><small>${esc(dia[0].toUpperCase()+dia.slice(1))
  <div class="pn-g">
  <section class="c pn-bx"><h3>Vendas por mês</h3><div class="pn-bars">${D.meses.map((m,i)=>`<div title="${m.rot}: ${brl(m.v)}" class="${i===5?'at':''}" style="height:${Math.max(2,m.v/maior*100)}%">${m.v?`<span>${kbrl(m.v)}</span>`:''}</div>`).join('')}</div><div class="pn-lb">${D.meses.map(m=>`<span>${m.rot}</span>`).join('')}</div></section>
  <section class="c pn-bx"><h3>Precisa de atenção</h3>${atencao||'<p class="mut">Nada pendente.</p>'}</section></div>
+ <section class="c pn-bx"><h3>Modelos mais pedidos · últimos 30 dias</h3>${pnTopHtml(TOP,'Nenhum pedido nos últimos 30 dias.')}</section>
  <div class="bar"><h2>Vendas e comissões por representante</h2></div>
  <div class="tw"><table><tr><th>Representante</th><th>Região</th><th class="n">Pedidos</th><th class="n">Vendas</th><th class="n">Comissão %</th><th class="n">A pagar</th></tr>${linhas||'<tr><td colspan="6" class="empty">Cadastre representantes e pedidos para ver os números.</td></tr>'}</table></div>`;
 }
 function painelRepresentante(){
-const r=rep(appProfile.rep_id)||S.reps[0]||{};
-const pedidos=S.pedidos.filter(o=>o.repId===appProfile.rep_id&&!['Cancelado','Recusado'].includes(o.status));
-const vendas=pedidos.reduce((a,o)=>a+pedTotal(o),0),comissao=+r.com||0;
-return `<div class="cards"><div class="c"><small>Representante</small><b>${esc(r.nome||'—')}</b></div><div class="c"><small>Vendas não canceladas</small><b>${brl(vendas)}</b></div><div class="c"><small>Comissão (${comissao}%)</small><b>${brl(vendas*comissao/100)}</b></div><div class="c"><small>Pedidos vinculados</small><b>${pedidos.length}</b></div></div><p style="color:var(--mut)">Os valores consideram apenas pedidos vinculados ao seu cadastro. Pedidos cancelados não entram na comissão.</p>`;
+const r=rep(appProfile.rep_id)||{},com=+r.com||0,hoje=new Date();
+const meus=S.pedidos.filter(o=>o.repId===appProfile.rep_id),ok=meus.filter(o=>!['Cancelado','Recusado'].includes(o.status||'Pendente'));
+const D=painelDados(meus,[],[],hoje),MI=pnMesInfo(meus,hoje),PZ=pnPrazos(meus,hoje),TOP=pnTop(meus,hoje,90);
+const vai=(aba,f,cls,html)=>`<a class="${cls}" href="#" onclick="return irPara('${aba}'${f?`,'${f}'`:''})">${html}</a>`;
+const lojas={};ok.forEach(o=>{const k=o.cliente||'—',x=lojas[k]=lojas[k]||{n:0,v:0,ult:''};x.n++;x.v+=pedTotal(o);if((o.data||'')>x.ult)x.ult=o.data||''});
+const topLojas=Object.entries(lojas).sort((a,b)=>b[1].v-a[1].v).slice(0,5);
+const recebido=ok.filter(o=>['Faturado','Enviado','Entregue'].includes(o.status)).reduce((a,o)=>a+pedTotal(o),0)*com/100;
+const aten=[PZ.atrasados.length&&`<div class="al"><span class="dot" style="background:var(--bad)"></span><span><b>${PZ.atrasados.length} pedido(s) atrasado(s)</b><small class="pn-det">${PZ.atrasados.slice(0,3).map(o=>`#${o.numero} ${esc(o.cliente||'')} · ${dataBR(o.prazo)}`).join('<br>')}</small></span></div>`,
+PZ.proximos.length&&`<div class="al"><span class="dot" style="background:var(--warn)"></span><span><b>${PZ.proximos.length} entrega(s)</b> nos próximos 7 dias</span></div>`,
+PZ.parados.length&&`<div class="al"><span class="dot" style="background:var(--fill)"></span><span><b>${PZ.parados.length} pedido(s)</b> esperando aprovação da fábrica há mais de 3 dias</span></div>`].filter(Boolean).join('');
+const hr=hoje.getHours(),ola=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite',dia=hoje.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+return `<div class="pn-top"><div><small>${esc(dia[0].toUpperCase()+dia.slice(1))}</small><h2 class="num">${ola}, ${esc((r.nome||'').split(' ')[0]||'representante')}</h2></div><button class="pri" onclick="fPed()">+ Novo pedido</button></div>
+<div class="cards pn-cards">
+ <div class="c pn-dk"><small>Minhas vendas</small><b class="num">${brl(D.vendido)}</b><span class="pn-mes"><small>${esc(D.meses[5].rot)}: <b>${brl(D.mesAtual)}</b> · ${D.nMes} pedido(s) · ${MI.pecas} pç</small>${pnVar(D)}</span></div>
+ <div class="c"><small>Comissão do mês (${nf(com,1).replace(/,0$/,'')}%)</small><b class="num pn-lj">${brl(D.mesAtual*com/100)}</b><small>total: ${brl(D.vendido*com/100)}</small></div>
+ <div class="c"><small>Comissão de pedidos já faturados</small><b class="num">${brl(recebido)}</b><small>faturado, enviado ou entregue</small></div>
+ ${vai('pedidos','Pendente','c',`<small>Esperando aprovação</small><b class="num">${D.etapas.Pendente}</b><small>pedido(s)</small>`)}</div>
+<section class="c pn-bx"><h3>Meus pedidos por etapa</h3>${pnCaminho(D,vai)}</section>
+<div class="pn-g"><section class="c pn-bx"><h3>Minhas vendas por mês</h3>${pnBarras(D)}</section>
+<section class="c pn-bx"><h3>Precisa de atenção</h3>${aten||'<p class="mut">Nada pendente. 👍</p>'}</section></div>
+<div class="pn-g2"><section class="c pn-bx"><h3>Modelos que mais vendi · 90 dias</h3>${pnTopHtml(TOP,'Nenhuma venda nos últimos 90 dias.')}</section>
+<section class="c pn-bx"><h3>Lojas que mais compram</h3>${topLojas.length?`<div class="tw"><table class="keep"><tr><th>Loja</th><th class="n">Pedidos</th><th class="n">Total</th><th class="n">Último</th></tr>${topLojas.map(([k,x])=>`<tr><td>${esc(k)}</td><td class="n">${x.n}</td><td class="n">${brl(x.v)}</td><td class="n">${dataBR(x.ult)}</td></tr>`).join('')}</table></div>`:'<p class="mut">Ainda sem pedidos.</p>'}</section></div>
+<p class="mut" style="font-size:13px">Valores só dos pedidos ligados ao seu cadastro; cancelados e recusados não entram.</p>`;
 }
+let maisPedCache=null;
+async function maisPedidosLojas(){const box=$('#pn-mais-pedidos');if(!box)return;
+const pinta=l=>{const b=$('#pn-mais-pedidos');if(!b)return;if(!l||!l.length){b.remove();return}const mx=l[0].pecas||1;
+b.innerHTML=`<h3>Mais pedidos pelas lojas · 30 dias</h3><p class="mut" style="font-size:13px;margin:-4px 0 8px">O que está saindo mais com os representantes. Bom para conferir se falta na sua loja.</p><ol class="pn-top5 sem-valor">${l.map(x=>`<li><span class="pn-ref">${esc(x.ref)}</span><span class="pn-nm">${esc(x.nome)}<i style="width:${Math.max(4,x.pecas/mx*100)}%"></i></span><b>${x.pecas} pç</b></li>`).join('')}</ol>`};
+if(maisPedCache&&Date.now()-maisPedCache.t<300000)return pinta(maisPedCache.l);
+try{const {data,error}=await sb.rpc('mais_pedidos',{dias:30});if(error)throw error;maisPedCache={t:Date.now(),l:data||[]};pinta(maisPedCache.l)}catch(e){pinta(null)}}
+function painelLojista(){
+const hoje=new Date(),meus=S.pedidos,ok=meus.filter(o=>!['Cancelado','Recusado'].includes(o.status||'Pendente'));
+const D=painelDados(meus,[],[],hoje),MI=pnMesInfo(meus,hoje),TOP=pnTop(meus,hoje,365),PZ=pnPrazos(meus,hoje);
+const vai=(aba,f,cls,html)=>`<a class="${cls}" href="#" onclick="return irPara('${aba}'${f?`,'${f}'`:''})">${html}</a>`;
+const ano=hoje.getFullYear(),doAno=ok.filter(o=>String(o.data||'').startsWith(ano+'-'));
+const pecasAno=doAno.reduce((a,o)=>a+(o.itens||[]).reduce((b,i)=>b+(+i.qtd||0),0),0),economia=ok.reduce((a,o)=>a+(+o.desc||0),0);
+const andamento=meus.filter(PN_ABERTO).sort((a,b)=>(a.prazo||'9').localeCompare(b.prazo||'9'));
+const ult=ok.slice().sort((a,b)=>(b.data||'').localeCompare(a.data||'')).slice(0,5);
+const hr=hoje.getHours(),ola=hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite';
+return `<div class="pn-top"><div><small>${esc(appProfile.store_name||'')}</small><h2 class="num">${ola}!</h2></div><button class="pri" onclick="fPed()">+ Novo pedido</button></div>
+<div class="cards pn-cards">
+ <div class="c pn-dk"><small>Total comprado</small><b class="num">${brl(D.vendido)}</b><span class="pn-mes"><small>${esc(D.meses[5].rot)}: <b>${brl(D.mesAtual)}</b> · ${D.nMes} pedido(s)</small>${pnVar(D)}</span></div>
+ ${vai('pedidos','','c',`<small>Em andamento</small><b class="num pn-lj">${andamento.length}</b><small>pedido(s) ainda não entregues</small>`)}
+ <div class="c"><small>Peças em ${ano}</small><b class="num">${pecasAno}</b><small>${doAno.length} pedido(s) no ano</small></div>
+ <div class="c"><small>Economia com Pix</small><b class="num">${brl(economia)}</b><small>5% de desconto à vista</small></div></div>
+<section class="c pn-bx"><h3>Meus pedidos por etapa</h3>${pnCaminho(D,vai)}</section>
+<div class="pn-g"><section class="c pn-bx"><h3>Minhas compras por mês</h3>${pnBarras(D)}</section>
+<section class="c pn-bx"><h3>Próximas entregas</h3>${andamento.length?andamento.slice(0,5).map(o=>`<div class="al"><span class="dot" style="background:${diasAte(o.prazo,hoje)<0?'var(--bad)':'var(--fill)'}"></span><span><b>Pedido #${o.numero}</b> · ${esc(o.status||'Pendente')}<small class="pn-det">${o.prazo?`Prazo ${dataBR(o.prazo)} · ${pnPrazoTxt(o,hoje)}`:'Sem prazo definido'} · ${brl(pedTotal(o))}</small></span></div>`).join(''):'<p class="mut">Nenhum pedido em andamento.</p>'}</section></div>
+<div class="pn-g2"><section class="c pn-bx"><h3>Modelos que mais compro · 12 meses</h3>${pnTopHtml(TOP,'Você ainda não fez pedidos nos últimos 12 meses.')}</section>
+<section class="c pn-bx"><h3>Últimos pedidos</h3>${ult.length?`<div class="tw"><table class="keep"><tr><th>Pedido</th><th>Data</th><th>Situação</th><th class="n">Total</th></tr>${ult.map(o=>`<tr><td>#${o.numero}</td><td>${dataBR(o.data)}</td><td>${esc(o.status||'Pendente')}</td><td class="n">${brl(pedTotal(o))}</td></tr>`).join('')}</table></div>`:'<p class="mut">Ainda sem pedidos.</p>'}</section></div>
+<section class="c pn-bx" id="pn-mais-pedidos"><h3>Mais pedidos pelas lojas · 30 dias</h3><p class="mut">Carregando…</p></section>`;
+}
+
 const imgUrl=n=>n?SB_URL+'/storage/v1/object/public/produtos/'+encodeURIComponent(n):'';
 // uma única porta para a foto do produto: catálogo, tabela, ficha e pedido
 function foto(p,cls,editar){
