@@ -179,7 +179,8 @@ table.gr{min-width:0}table.gr th.n,table.gr td:not(:first-child){text-align:cent
 .blk{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px}
 .r2{display:flex;gap:8px;margin-bottom:8px;align-items:center}
 .r2 select,.r2 input{flex:1;width:auto;min-width:0}
-.lg-nome{font-size:30px!important;letter-spacing:.02em;line-height:1}.pw{display:flex;gap:6px;align-items:center}.pw-regras{list-style:none;margin:-4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 12px;font-size:13px;color:var(--mut)}.pw-regras li.ok{color:var(--ok,#1a7f37);font-weight:600}button.pri:disabled{opacity:.45;cursor:not-allowed}.pw input{flex:1;min-width:0}.olho{padding:6px 10px!important}
+.lg-nome{font-size:30px!important;letter-spacing:.02em;line-height:1}.lg-novo{margin:14px 0 0;font-size:14px;color:var(--mut)}.lnk{background:none;border:0;padding:0;color:var(--ac);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.ac-tipo{display:flex;gap:18px}.ac-tipo label{display:flex;gap:6px;align-items:center;margin:0}.ac-tipo input{width:auto}
+.pw{display:flex;gap:6px;align-items:center}.pw-regras{list-style:none;margin:-4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 12px;font-size:13px;color:var(--mut)}.pw-regras li.ok{color:var(--ok,#1a7f37);font-weight:600}button.pri:disabled{opacity:.45;cursor:not-allowed}.pw input{flex:1;min-width:0}.olho{padding:6px 10px!important}
 .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
 .login-account-list{max-height:180px;overflow-y:auto}
 .login-account-selected{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
@@ -783,6 +784,7 @@ recoveryButton.className='ghost';
 recoveryButton.textContent='Esqueci minha senha';
 recoveryButton.onclick=recuperarSenha;
 $('#loginmsg').before(recoveryButton);
+$('#loginmsg').insertAdjacentHTML('afterend','<p class="lg-novo">Ainda não tem acesso? <button type="button" class="lnk" onclick="autoCadastro()">Quero me cadastrar</button></p>');
 atualizaLoginPerfil(perfil);
 renderLoginCaptcha();
 }
@@ -929,6 +931,38 @@ const res=await fetch(SB_URL+'/functions/v1/recuperar-senha',{method:'POST',head
 const j=await res.json().catch(()=>({}));
 if(!res.ok)throw new Error(j.error||'Não foi possível falar com o servidor. Tente de novo.');
 return j}
+// autocadastro: grava um pré-cadastro pendente (função solicitar_cadastro); o administrador ativa na aba Cadastros
+const sugUser=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,30);
+function autoCadastro(){
+const ini=$('#login-perfil')?.value==='representante'?'representante':'lojista';
+modal('Quero me cadastrar',`<p>Preencha seus dados. O cadastro chega para a fábrica, que confere e libera o seu acesso. Você recebe a senha inicial pelo contato informado.</p>
+<section class="vit-sec"><h4><span>1</span>Você é</h4><div class="roles ac-tipo"><label><input type="radio" name="tipo" value="lojista"${ini==='lojista'?' checked':''}> Lojista</label><label><input type="radio" name="tipo" value="representante"${ini==='representante'?' checked':''}> Representante</label></div></section>
+<section class="vit-sec ac-loja"><h4><span>2</span>Sua loja</h4>
+ <label>Nome da loja<input name="store_name" maxlength="80" oninput="acSug(this.form)"></label>
+ <div class="g2"><label>CNPJ<input name="cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" oninput="mascaraCnpj(this)"></label><label>Razão social (opcional)<input name="razaoSocial" maxlength="120"></label></div>
+ <label>Seu nome (responsável)<input name="nome" maxlength="80"></label></section>
+<section class="vit-sec ac-rep" hidden><h4><span>2</span>Seus dados</h4>
+ <label>Nome completo<input name="nomeRep" maxlength="80" oninput="acSug(this.form)"></label>
+ <div class="g2"><label>CPF (opcional)<input name="cpf" inputmode="numeric" maxlength="14"></label><label>Região que atende (opcional)<input name="regiao" maxlength="80"></label></div></section>
+<section class="vit-sec"><h4><span>3</span>Contato e acesso</h4>
+ <div class="g2"><label>E-mail<input name="email" type="email" required maxlength="120" autocomplete="email"><small>Usado para recuperar a senha.</small></label><label>Celular / WhatsApp<input name="telefone" type="tel" maxlength="20"></label></div>
+ <div class="g2"><label>Cidade<input name="cidade" maxlength="60"></label><label>Estado (UF)<input name="uf" maxlength="2" style="text-transform:uppercase"></label></div>
+ <label>Usuário para entrar<input name="username" required maxlength="30" autocapitalize="none" spellcheck="false" oninput="this.dataset.mexeu=1;this.value=this.value.toLowerCase().replace(/[^a-z0-9.]/g,'')"><small>Letras minúsculas, números e ponto. Ex.: loja.sol</small></label></section>`,async f=>{
+const tipo=f.tipo==='representante'?'representante':'lojista',rep=tipo==='representante';
+const p={tipo,username:(f.username||'').trim(),email:(f.email||'').trim(),uf:(f.uf||'').trim()};
+if(rep)Object.assign(p,{nome:f.nomeRep,cpf:f.cpf,regiao:f.regiao,fone:f.telefone,cidade:f.cidade});
+else Object.assign(p,{store_name:f.store_name,cnpj:f.cnpj,razaoSocial:f.razaoSocial,nome:f.nome,telefone:f.telefone,municipio:f.cidade});
+if(rep?!(p.nome||'').trim():!(p.store_name||'').trim())throw new Error(rep?'Informe seu nome.':'Informe o nome da loja.');
+if(!rep&&String(p.cnpj||'').replace(/\D/g,'').length!==14)throw new Error('Informe um CNPJ com 14 números.');
+const {error}=await sb.rpc('solicitar_cadastro',{p});
+if(error)throw new Error(error.message||'Não foi possível enviar agora. Tente de novo.');
+setTimeout(()=>modal('Cadastro enviado',`<p>Pronto! Seu cadastro como <b>${rep?'representante':'lojista'}</b> foi enviado com o usuário <b>${esc(p.username)}</b>.</p><p>A fábrica vai conferir e liberar o acesso. Quando liberar, você recebe a senha inicial e entra escolhendo seu nome na lista.</p>`,async()=>{}),50);
+});
+const d=$('#dlg'),ok=d.querySelector('.row.end .pri');if(ok)ok.textContent='Enviar cadastro';
+const troca=()=>{const rep=d.querySelector('[name=tipo]:checked')?.value==='representante';d.querySelector('.ac-loja').hidden=rep;d.querySelector('.ac-rep').hidden=!rep;acSug(d.querySelector('form'))};
+d.querySelectorAll('[name=tipo]').forEach(r=>r.addEventListener('change',troca));troca();
+}
+function acSug(f){const u=f.elements.username;if(!u||u.dataset.mexeu)return;const rep=f.querySelector('[name=tipo]:checked')?.value==='representante';u.value=sugUser(rep?f.elements.nomeRep.value:f.elements.store_name.value)}
 function recuperarSenha(){
 const typed=String($('#login-usuario-texto')?.value||$('#login-conta')?.value||'').trim();
 modal('Esqueci minha senha',`<p>Digite seu usuário (ou, se for administrador, seu e-mail). Vamos mandar um código de 6 dígitos para o e-mail do seu cadastro.</p><label>Usuário ou e-mail<input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(typed)}"></label>`,async form=>{
@@ -1389,6 +1423,7 @@ const PZ=pnPrazos(S.pedidos,hoje),baixos=S.produtos.filter(p=>tot(p)<=(+p.min||0
 AT.estoqueBaixo[0]=n=>`<b>${n} produto(s)</b> com estoque no mínimo ou abaixo<small class="pn-det">${baixos.slice(0,3).map(p=>`${esc(p.ref)} · ${tot(p)} pç (mín. ${+p.min||0})`).join('<br>')}${n>3?'<br>…':''}</small>`;
 const extra=[PZ.atrasados.length&&vai('pedidos','','al',`<span class="dot" style="background:var(--bad)"></span><span><b>${PZ.atrasados.length} pedido(s) atrasado(s)</b>: prazo de entrega já passou<small class="pn-det">${PZ.atrasados.slice(0,3).map(o=>`#${o.numero} ${esc(o.cliente||'')} · ${dataBR(o.prazo)}`).join('<br>')}</small></span><span class="pn-seta" aria-hidden="true">›</span>`),
 PZ.proximos.length&&vai('pedidos','','al',`<span class="dot" style="background:var(--warn)"></span><span><b>${PZ.proximos.length} pedido(s)</b> com entrega nos próximos 7 dias<small class="pn-det">${PZ.proximos.slice(0,3).map(o=>`#${o.numero} ${esc(o.cliente||'')} · ${dataBR(o.prazo)}`).join('<br>')}</small></span><span class="pn-seta" aria-hidden="true">›</span>`),
+(()=>{const n=(S.cadastros||[]).filter(x=>x.origem==='autocadastro'&&x.acessoStatus==='pendente').length;return n&&vai('cadastros','','al',`<span class="dot" style="background:var(--fill)"></span><span><b>${n} cadastro(s) novo(s)</b> pela tela de login esperando liberação</span><span class="pn-seta" aria-hidden="true">›</span>`)})(),
 PZ.parados.length&&vai('pedidos','Pendente','al',`<span class="dot" style="background:var(--fill)"></span><span><b>${PZ.parados.length} pedido(s) parado(s)</b>: pendentes há mais de 3 dias</span><span class="pn-seta" aria-hidden="true">›</span>`)].filter(Boolean).join('');
 const MI=pnMesInfo(S.pedidos,hoje),TOP=pnTop(S.pedidos,hoje,30);
 const atencao=extra+D.atencao.map(({tipo,n})=>{const [txt,aba,f,cor]=AT[tipo];return vai(aba,f,'al',`<span class="dot" style="background:${cor}"></span><span>${txt(n)}</span><span class="pn-seta" aria-hidden="true">›</span>`)}).join('');
@@ -1970,9 +2005,20 @@ const lojas=S.cadastros.filter(x=>x.tipoCadastro==='lojista').map(x=>{const salv
 return `<div class="bar"><h2>Cadastro de lojistas</h2></div><p class="mut">O administrador decide quais cadastros podem acessar o sistema. Ao ativar, o sistema gera uma senha inicial só para aquela conta, mostrada uma única vez; a troca é obrigatória no primeiro acesso.</p>${mensagemStatusAcessos()}<div class="tw"><table><tr><th>Loja (cliente nos pedidos)</th><th>Usuário reservado</th><th>CNPJ</th><th>Contato</th><th>Cadastro</th><th>Acesso</th><th>Ações</th></tr>${lojas}</table></div>`;
 }
 function cadastroRepresentante(){
-const x=S.cadastros.find(c=>c.tipoCadastro==='representante');if(!x)return '<div class="empty">Nenhum representante pré-cadastrado.</div>';const d=dadosCadastro(x.username),salvo=cadastroSalvo(x.username),r=S.reps.find(a=>a.id===d.rep_id)||S.reps.find(a=>(a.nome||'').toLowerCase().includes('uberdan'));
-return `<div class="bar"><h2>Cadastro de representante</h2>${pode('cadastros')&&pode('reps')?`<button class="pri" onclick="fCadastro('${x.username}')">${salvo?'Editar cadastro':'Completar cadastro'}</button>`:''}</div><div class="c"><small>Usuário reservado</small><b>${esc(x.username)}</b><p>${esc(d.nome||r?.nome||x.nome)}</p><span class="tag">${r?'Representante cadastrado':'Cadastro do representante pendente'}</span><p>Acesso: ${badgeAcesso(x.username)}</p><div class="row end">${pode('cadastros')?botoesAcesso(x.username):''}</div></div>${mensagemStatusAcessos()}`;
+const lst=S.cadastros.filter(c=>c.tipoCadastro==='representante');if(!lst.length)return '<div class="empty">Nenhum representante cadastrado.</div>';
+const mx=pode('cadastros')&&pode('reps');
+const linhas=lst.map(x=>{const r=x.rep_id?S.reps.find(a=>a.id===x.rep_id):(x.origem==='autocadastro'?null:S.reps.find(a=>(a.nome||'').toLowerCase().includes('uberdan')));
+const contato=[x.email?`<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>`:'',x.fone?`<a href="tel:${encodeURIComponent(x.fone)}">${esc(x.fone)}</a>`:''].filter(Boolean).join('<br>')||'—';
+const acao=!mx?'':r?`<button class="sm" onclick="fCadastro('${x.username}')">${cadastroSalvo(x.username)?'Editar':'Completar'}</button> ${botoesAcesso(x.username)}`:`<button class="sm pri" onclick="criarRepDoCadastro('${x.username}')">Criar representante</button>`;
+return `<tr><td>${esc(x.nome||r?.nome||'—')}${x.origem==='autocadastro'?'<small class="mut">pela tela de login</small>':''}</td><td>${esc(x.username)}</td><td>${esc([x.cidade,x.uf].filter(Boolean).join(' / ')||x.regiao||'—')}</td><td>${contato}</td><td>${r?'<span class="ok">Ligado a Representantes</span>':'<span class="tag">Falta criar o representante</span>'}</td><td>${badgeAcesso(x.username)}</td><td>${acao}</td></tr>`}).join('');
+return `<div class="bar"><h2>Cadastro de representantes</h2></div><p class="mut">Quem se cadastra pela tela de login aparece aqui. Clique em <b>Criar representante</b> para incluir a pessoa na aba Representantes (comissão inicial 5%) e depois ative o acesso.</p>${mensagemStatusAcessos()}<div class="tw"><table><tr><th>Nome</th><th>Usuário</th><th>Cidade / região</th><th>Contato</th><th>Cadastro</th><th>Acesso</th><th>Ações</th></tr>${linhas}</table></div>`;
 }
+async function criarRepDoCadastro(username){const x=preCadastro(username);if(!x)return;
+if(!confirm(`Criar o representante "${x.nome||username}" com comissão de 5%? Você pode mudar a comissão depois em Representantes.`))return;
+try{await sessaoOk();
+const {data:r,error}=await sb.from('docs').insert({col:'reps',data:{nome:x.nome||username,com:5,regiao:x.regiao||'',fone:x.fone||'',email:x.email||'',cidade:x.cidade||'',uf:x.uf||'',cpf:x.cpf||''}}).select('id').single();if(error)throw error;
+const d={...x};delete d.id;d.rep_id=r.id;d.updated_at=new Date().toISOString();await db.doc('cadastros/'+x.id).set(d);
+aviso('Representante criado e ligado ao cadastro. Agora é só ativar o acesso.')}catch(e){aviso(e.message||'Não foi possível criar o representante.')}}
 let cadastroAba='lojista';
 let statusAcessos={};
 let statusAcessosCarregado=false,statusAcessosCarregando=false,statusAcessosErro='';

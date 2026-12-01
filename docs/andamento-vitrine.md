@@ -131,3 +131,8 @@ Sugestão feita ao dono, aguardando resposta:
 
 - Volta a lista de nomes no login de lojista/representante (pedido do dono; facilidade > risco de expor nomes). login_options liberado de novo para anon/authenticated.
 - Marca do login: só OUTLINE, maior (sem logo e sem CONFECÇÃO). Esqueci minha senha visível para todos e já preenchido com o nome escolhido.
+
+## 01/12: autocadastro
+
+- Função solicitar_cadastro (docs/sql/autocadastro.sql, aplicada): pré-cadastro pendente pela tela de login, campos em lista fechada, usuário único, 10/hora.
+- App (na branch): link Quero me cadastrar no login; painel avisa cadastros novos; aba Cadastros > Representante virou tabela com Criar representante (antes mostrava só o Uberdan).
