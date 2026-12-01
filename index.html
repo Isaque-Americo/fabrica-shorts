@@ -179,7 +179,7 @@ table.gr{min-width:0}table.gr th.n,table.gr td:not(:first-child){text-align:cent
 .blk{border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px}
 .r2{display:flex;gap:8px;margin-bottom:8px;align-items:center}
 .r2 select,.r2 input{flex:1;width:auto;min-width:0}
-.pw{display:flex;gap:6px;align-items:center}.pw-regras{list-style:none;margin:-4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 12px;font-size:13px;color:var(--mut)}.pw-regras li.ok{color:var(--ok,#1a7f37);font-weight:600}button.pri:disabled{opacity:.45;cursor:not-allowed}.pw input{flex:1;min-width:0}.olho{padding:6px 10px!important}
+.lg-nome{font-size:30px!important;letter-spacing:.02em;line-height:1}.pw{display:flex;gap:6px;align-items:center}.pw-regras{list-style:none;margin:-4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 12px;font-size:13px;color:var(--mut)}.pw-regras li.ok{color:var(--ok,#1a7f37);font-weight:600}button.pri:disabled{opacity:.45;cursor:not-allowed}.pw input{flex:1;min-width:0}.olho{padding:6px 10px!important}
 .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
 .login-account-list{max-height:180px;overflow-y:auto}
 .login-account-selected{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
@@ -775,7 +775,7 @@ $('#auth-actions').style.display='none';
 const shell=document.getElementById('app-shell');
 if(shell) shell.style.display='none';
 const loginContainer=document.getElementById('login-container');
-loginContainer.innerHTML=`<div class="lg"><div class="lg-marca"><div class="marca"><img src="img/outline-logo.png" alt=""><div><b class="num">OUTLINE</b><small class="num">CONFECÇÃO</small></div></div><h1 class="disp">Do molde<span>ao corte.</span></h1><p>Gestão de pedidos, estoque e produção</p><button type="button" class="lp-bt claro" onclick="mostraVitrine()">Ver os modelos</button></div><div class="lg-form"><form class="c" onsubmit="entrar(event)"><h2 class="disp">Entrar</h2>${msg?`<div class="alert" style="margin-bottom:16px">${esc(msg)}</div>`:''}<label style="margin-bottom:16px">Perfil de acesso<select name="perfil" id="login-perfil" onchange="atualizaLoginPerfil(this.value)" style="margin-top:6px">${Object.entries(PERFIS).map(([k,v])=>`<option value="${k}"${k===perfil?' selected':''}>${v}</option>`).join('')}</select></label><label id="login-usuario-manual" style="margin-bottom:16px">Usuário<input id="login-usuario-texto" name="usuario" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-top:6px"></label><label id="login-conta-wrap" hidden style="margin-bottom:16px">Usuário<select id="login-conta" name="usuario" class="login-account-list" size="1" disabled onchange="selecionarLoginConta(this)" style="margin-top:6px"></select><span id="login-conta-selecionado" class="login-account-selected" hidden><span id="login-conta-nome"></span><button type="button" class="sm" onclick="trocarLoginConta()" style="margin-top:8px">Alterar</button></span></label><small id="login-list-note" style="display:block;color:var(--mut);margin:-8px 0 16px" hidden></small><label style="margin-bottom:16px">Senha<span class="pw"><input id="login-senha" name="senha" type="password" required autocomplete="current-password">${olho()}</span></label><div class="row end" style="margin-top:20px"><button class="pri" style="width:100%;min-height:48px">Entrar</button></div><div id="turnstile-widget" style="margin:16px 0"></div><small id="loginmsg" style="color:var(--mut);display:block;text-align:center;margin-top:12px"></small></form></div></div>`;
+loginContainer.innerHTML=`<div class="lg"><div class="lg-marca"><div class="marca"><b class="num lg-nome">OUTLINE</b></div><h1 class="disp">Do molde<span>ao corte.</span></h1><p>Gestão de pedidos, estoque e produção</p><button type="button" class="lp-bt claro" onclick="mostraVitrine()">Ver os modelos</button></div><div class="lg-form"><form class="c" onsubmit="entrar(event)"><h2 class="disp">Entrar</h2>${msg?`<div class="alert" style="margin-bottom:16px">${esc(msg)}</div>`:''}<label style="margin-bottom:16px">Perfil de acesso<select name="perfil" id="login-perfil" onchange="atualizaLoginPerfil(this.value)" style="margin-top:6px">${Object.entries(PERFIS).map(([k,v])=>`<option value="${k}"${k===perfil?' selected':''}>${v}</option>`).join('')}</select></label><label id="login-usuario-manual" style="margin-bottom:16px">Usuário<input id="login-usuario-texto" name="usuario" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="margin-top:6px"></label><label id="login-conta-wrap" hidden style="margin-bottom:16px">Usuário<select id="login-conta" name="usuario" class="login-account-list" size="1" disabled onchange="selecionarLoginConta(this)" style="margin-top:6px"></select><span id="login-conta-selecionado" class="login-account-selected" hidden><span id="login-conta-nome"></span><button type="button" class="sm" onclick="trocarLoginConta()" style="margin-top:8px">Alterar</button></span></label><small id="login-list-note" style="display:block;color:var(--mut);margin:-8px 0 16px" hidden></small><label style="margin-bottom:16px">Senha<span class="pw"><input id="login-senha" name="senha" type="password" required autocomplete="current-password">${olho()}</span></label><div class="row end" style="margin-top:20px"><button class="pri" style="width:100%;min-height:48px">Entrar</button></div><div id="turnstile-widget" style="margin:16px 0"></div><small id="loginmsg" style="color:var(--mut);display:block;text-align:center;margin-top:12px"></small></form></div></div>`;
 const recoveryButton=document.createElement('button');
 recoveryButton.id='recovery-button';
 recoveryButton.type='button';
@@ -816,11 +816,43 @@ $('#login-list-note').hidden=false;
 select.focus();
 }
 async function atualizaLoginPerfil(perfil){
-// todos digitam o usuário: a lista pública de cadastros (login_options) foi aposentada por segurança
-const manual=$('#login-usuario-manual'),input=$('#login-usuario-texto'),wrap=$('#login-conta-wrap'),select=$('#login-conta');
-$('#recovery-button').hidden=false;++loginOptionsSeq;
-manual.hidden=false;input.disabled=false;input.required=true;input.placeholder=perfil==='admin'?'usuário ou e-mail':'seu usuário (sem @)';
-wrap.hidden=true;$('#login-conta-selecionado').hidden=true;select.disabled=true;select.required=false;select.value='';$('#login-list-note').hidden=true;
+const manual=$('#login-usuario-manual'),input=$('#login-usuario-texto'),wrap=$('#login-conta-wrap'),select=$('#login-conta'),note=$('#login-list-note');
+$('#recovery-button').hidden=false;
+const seq=++loginOptionsSeq;
+if(perfil==='admin'){
+manual.hidden=false;input.disabled=false;input.required=true;
+wrap.hidden=true;select.hidden=false;$('#login-conta-selecionado').hidden=true;select.disabled=true;select.required=false;select.value='';
+note.hidden=true;return
+}
+manual.hidden=true;input.disabled=true;input.required=false;input.value='';
+wrap.hidden=false;select.hidden=false;$('#login-conta-selecionado').hidden=true;select.disabled=true;select.required=true;
+select.innerHTML='<option value="">Carregando cadastros…</option>';
+note.hidden=false;note.textContent='Carregando cadastros…';
+const {data,error}=await sb.rpc('login_options',{p_role:perfil});
+if(seq!==loginOptionsSeq||$('#login-perfil')?.value!==perfil)return;
+select.innerHTML='';
+if(error){
+select.disabled=true;select.innerHTML='<option value="">Lista indisponível</option>';
+note.textContent='Não foi possível carregar os cadastros. Tente novamente.';
+return
+}
+if(!Array.isArray(data)||data.length===0){
+select.disabled=true;select.innerHTML='<option value="">Nenhum cadastro encontrado</option>';
+note.textContent='Não há cadastros disponíveis para esse perfil.';
+return
+}
+const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Selecione seu cadastro';select.appendChild(placeholder);
+data.forEach(row=>{
+const option=document.createElement('option');
+option.value=row.username;
+option.textContent=(row.display_name||row.username)+(row.access_ready?'':' — acesso não ativo');
+option.dataset.accessReady=String(Boolean(row.access_ready));
+select.appendChild(option)
+});
+select.size=Math.min(6,data.length+1);select.disabled=false;
+note.textContent=data.some(row=>!row.access_ready)
+?'Apenas contas ativadas pelo administrador podem entrar no sistema.'
+:'Selecione seu cadastro para preencher o usuário de acesso.';
 }
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&db)sessaoExpirada()});
 function sbDb(){
@@ -870,6 +902,11 @@ e.preventDefault();
 const f=new FormData(e.target),m=$('#loginmsg');m.textContent='Entrando…';
 const perfil=String(f.get('perfil')||'');
 if(!PERFIS[perfil]){m.textContent='Escolha o tipo de acesso.';return}
+if(perfil!=='admin'){
+const selected=$('#login-conta')?.selectedOptions?.[0];
+if(!selected||!selected.value){m.textContent='Selecione seu cadastro.';return}
+if(selected.dataset.accessReady!=='true'){m.textContent='Este pré-cadastro ainda não tem acesso de login ativo. Peça ao administrador para ativar a conta.';return}
+}
 const usu=String(f.get('usuario')||'').trim().toLowerCase();
 if(!usu||/\s/.test(usu)||(perfil!=='admin'&&usu.includes('@'))){m.textContent=perfil==='admin'?'Digite seu usuário ou e-mail.':'Digite só o nome de usuário (sem @ e sem espaços).';return}
 if(!loginCaptchaToken && !IS_DEV){m.textContent='Conclua a verificação de segurança antes de entrar.';return}
@@ -895,7 +932,7 @@ const j=await res.json().catch(()=>({}));
 if(!res.ok)throw new Error(j.error||'Não foi possível falar com o servidor. Tente de novo.');
 return j}
 function recuperarSenha(){
-const typed=String($('#login-usuario-texto')?.value||'').trim();
+const typed=String($('#login-usuario-texto')?.value||$('#login-conta')?.value||'').trim();
 modal('Esqueci minha senha',`<p>Digite seu usuário (ou, se for administrador, seu e-mail). Vamos mandar um código de 6 dígitos para o e-mail do seu cadastro.</p><label>Usuário ou e-mail<input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(typed)}"></label>`,async form=>{
 const login=String(form.login||'').trim().toLowerCase();
 if(!login||/\s/.test(login))throw new Error('Digite o usuário sem espaços.');

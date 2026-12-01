@@ -126,3 +126,8 @@ Sugestão feita ao dono, aguardando resposta:
 
 - PR #50: página do modelo abre na 1ª foto extra.
 - 7 fotos do short geradas no Figma (arquivo 'Fotos shorts vitrine') e gravadas como 1ª foto extra de 1020, 1030, 4010, 4020, 5060, 5040, 5070 (servidor baixou do Figma; carga-fotos v6 desativada).
+
+## 01/12: login
+
+- Volta a lista de nomes no login de lojista/representante (pedido do dono; facilidade > risco de expor nomes). login_options liberado de novo para anon/authenticated.
+- Marca do login: só OUTLINE, maior (sem logo e sem CONFECÇÃO). Esqueci minha senha visível para todos e já preenchido com o nome escolhido.
