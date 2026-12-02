@@ -1446,9 +1446,9 @@ function meiResumo(ano){
  const meses=Array.from({length:12},(_,i)=>doAno.filter(o=>FIN_FATURADO.includes(o.status)&&+String(o.data).slice(5,7)===i+1).reduce((a,o)=>a+pedTotal(o),0));
  return {fat,cart,meses,lim:meiLimite(ano)}}
 function financeiro(){
- const ed=pode('financeiro'),ab=[['mei','Limite do MEI'],['contas','Contas e caixa'],['cats','Categorias']];
+ const ed=pode('financeiro'),ab=[['mei','Limite do MEI'],['empresa','Dados da empresa'],['contas','Contas e caixa'],['cats','Categorias']];
  const tabs=`<div class="fin-tabs" role="group" aria-label="Seções do financeiro">${ab.map(([k,l])=>`<button class="sm" aria-pressed="${finAba===k}" onclick="finAba='${k}';render()">${l}</button>`).join('')}</div>`;
- return `<div id="fin">${tabs}${({mei:finMei,contas:finContas,cats:finCats})[finAba](ed)}</div>`}
+ return `<div id="fin">${tabs}${({mei:finMei,empresa:finEmpresa,contas:finContas,cats:finCats})[finAba](ed)}</div>`}
 function finMei(ed){
  const c=finCfg(),ano=new Date().getFullYear(),r=meiResumo(ano),pct=r.lim?r.fat/r.lim*100:0,pctC=r.lim?(r.fat+r.cart)/r.lim*100:0;
  const mesAt=new Date().getMonth()+1,media=r.fat/mesAt,proj=media*12,teto=r.lim*1.2;
@@ -1460,7 +1460,7 @@ function finMei(ed){
  const mx=Math.max(1,...r.meses,r.lim/12);
  const nomesM=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
  const barras=r.meses.map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px" title="${nomesM[i]}: ${brl(v)}"><small style="font-size:11px">${v?brl(v).replace(',00',''):''}</small><div style="width:70%;height:${v/mx*140}px;background:${i+1===mesAt?'var(--fill,#f97316)':'var(--mut)'};border-radius:4px 4px 0 0;min-height:${v?2:0}px"></div><small>${nomesM[i]}</small></div>`).join('');
- return `${alerta}${!c.abertura?`<div class="alert">Informe a <b>data de abertura do MEI</b> em Configurar: no primeiro ano o limite é proporcional aos meses.</div>`:''}
+ return `${alerta}${!c.abertura?`<div class="alert">Informe a <b>data de abertura do MEI</b> em Dados da empresa: no primeiro ano o limite é proporcional aos meses.</div>`:''}
  <div class="fin-c" style="margin:0 0 16px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap"><div><small>Faturamento de ${ano} (pedidos faturados, enviados e entregues)</small><div class="v">${brl(r.fat)} <span style="font-size:15px;font-weight:600;color:var(--mut)">de ${brl(r.lim)}</span></div></div>${ed?'<button class="sm" onclick="fMei()">Configurar</button>':''}</div>
  <div class="mei-bar" role="img" aria-label="${nf(pct,0)}% do limite usado"><i class="${cls}" style="width:${Math.min(100,pct)}%"></i>${pctC>pct?`<i style="position:absolute;top:0;left:${Math.min(100,pct)}%;width:${Math.max(0,Math.min(100,pctC)-Math.min(100,pct))}%;background:var(--mut);opacity:.45"></i>`:''}</div>
  <small>${nf(pct,0)}% usado · disponível ${brl(Math.max(0,r.lim-r.fat))}${r.cart?` · em carteira (pendentes, aprovados e em corte) ${brl(r.cart)} — a parte cinza`:''}</small></div>
@@ -1468,17 +1468,65 @@ function finMei(ed){
  <div class="fin-c"><small>Média por mês</small><div class="v">${brl(media)}</div><small>limite médio: ${brl(r.lim/12)}/mês</small></div>
  <div class="fin-c"><small>Projeção para o ano</small><div class="v" style="color:${proj>r.lim?'#ef4444':'inherit'}">${brl(proj)}</div><small>${proj>r.lim?'no ritmo atual passa do limite':'no ritmo atual fica dentro do limite'}</small></div>
  <div class="fin-c"><small>Teto com tolerância de 20%</small><div class="v">${brl(teto)}</div><small>acima disso o desenquadramento é retroativo</small></div>
- <div class="fin-c"><small>DAS do MEI</small><div class="v">${brl(c.das||DAS_2026[c.atividade||'industria'])}</div><small>vence todo dia 20 · ${c.cnpj?'CNPJ '+esc(c.cnpj):'informe o CNPJ em Configurar'}</small></div></div>
+ <div class="fin-c"><small>DAS do MEI</small><div class="v">${brl(c.das||DAS_2026[c.atividade||'industria'])}</div><small>vence todo dia 20 · ${c.cnpj?'CNPJ '+esc(c.cnpj):'informe o CNPJ em Dados da empresa'}</small></div></div>
  <div class="fin-c"><small>Faturamento por mês em ${ano}</small><div style="display:flex;gap:4px;height:190px;align-items:stretch;margin-top:10px">${barras}</div></div>
  <p class="mut" style="font-size:13px;margin-top:10px">A conta usa a data e o valor dos pedidos. Vendas fora do app (sem pedido) entram nas próximas etapas, com os lançamentos do caixa.</p>`}
 function fMei(){const c=finCfg();
- modal('Configurar MEI',`<section class="vit-sec"><h4><span>1</span>Empresa</h4>
- <div class="g2"><label>CNPJ<input name="cnpj" inputmode="numeric" value="${esc(c.cnpj)}"></label><label>Data de abertura<input name="abertura" type="date" value="${esc(c.abertura)}"></label></div>
- <label>Atividade<select name="atividade">${[['industria','Indústria (confecção) — INSS + ICMS'],['comercio','Comércio — INSS + ICMS'],['servicos','Serviços — INSS + ISS'],['misto','Comércio/indústria e serviços']].map(([k,l])=>`<option value="${k}"${(c.atividade||'industria')===k?' selected':''}>${l}</option>`).join('')}</select></label></section>
- <section class="vit-sec"><h4><span>2</span>Valores</h4><div class="g2"><label>Limite anual (R$)<input name="limite" type="number" step="0.01" min="0" value="${c.limite||''}" placeholder="pela lei: ${brl(meiLimiteLei(new Date().getFullYear()))}"></label>
+ modal('Configurar MEI',`<section class="vit-sec"><h4><span>1</span>Valores</h4><div class="g2"><label>Limite anual (R$)<input name="limite" type="number" step="0.01" min="0" value="${c.limite||''}" placeholder="pela lei: ${brl(meiLimiteLei(new Date().getFullYear()))}"></label>
  <label>DAS mensal (R$)<input name="das" type="number" step="0.01" min="0" value="${c.das||''}" placeholder="2026: ${brl(DAS_2026[c.atividade||'industria'])}"></label></div>
  <small>Deixe em branco para usar o da lei: limite de R$ 81 mil em 2026, R$ 110 mil em 2027 e R$ 140 mil a partir de 2028 (LC 238/2026). O DAS em branco usa o valor de 2026 da atividade; ele sobe todo ano com o salário mínimo, confira no boleto (PGMEI).</small></section>`,
- async f=>{await db.doc('fin/mei').set({...finCfg(),tipo:'config',cnpj:(f.cnpj||'').trim(),abertura:f.abertura||'',atividade:f.atividade,limite:+f.limite||0,das:+f.das||0})})}
+ async f=>{await db.doc('fin/mei').set({...finCfg(),tipo:'config',limite:+f.limite||0,das:+f.das||0})})}
+
+// dados da empresa (no mesmo doc fin/mei): o CNPJ consulta a Receita (BrasilAPI) e preenche o resto
+const EMP_ATIV=[['industria','Indústria (confecção)'],['comercio','Comércio'],['servicos','Serviços'],['misto','Comércio/indústria e serviços']];
+function finEmpresa(ed){
+ const c=finCfg(),L=(k,v)=>v?`<div style="padding:6px 0;border-bottom:1px solid var(--line,#333);display:flex;gap:12px;justify-content:space-between"><small style="margin:0">${k}</small><span style="text-align:right">${v}</span></div>`:'';
+ const end=[[c.logradouro,c.numero].filter(Boolean).join(', '),c.complemento,c.bairro,[c.municipio,c.uf].filter(Boolean).join('/'),c.cep&&'CEP '+c.cep].filter(Boolean).map(esc).join(' · ');
+ const cpf=appProfile?.is_principal?esc(c.respCpf):(c.respCpf?'•••.•••.•••-'+esc(String(c.respCpf).slice(-2)):'');
+ if(!c.cnpj&&!c.razaoSocial)return `<div class="fin-c" style="text-align:center;padding:30px"><p style="margin:0 0 14px">Cadastre os dados da empresa: saem no PDF do pedido, nos relatórios do contador e nas cobranças.</p>${ed?'<button class="pri" onclick="fEmpresa()">Cadastrar dados da empresa</button>':''}</div>`;
+ return `<div class="bar end">${ed?'<button class="pri" onclick="fEmpresa()">Editar dados</button>':''}</div>
+ <div class="fin-g" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+ <div class="fin-c">${c.logo?`<img src="${esc(c.logo)}" alt="Logo" style="max-height:56px;max-width:180px;display:block;margin:0 0 10px">`:''}<b>Empresa</b>${L('Razão social',esc(c.razaoSocial))}${L('Nome fantasia',esc(c.nomeFantasia))}${L('CNPJ',esc(c.cnpj))}${L('Abertura',c.abertura?esc(c.abertura.split('-').reverse().join('/')):'')}${L('Atividade',(EMP_ATIV.find(x=>x[0]===(c.atividade||'industria'))||[])[1])}${L('CNAE',esc([c.cnae,c.cnaeDesc].filter(Boolean).join(' — ')))}${L('Optante pelo MEI',c.optanteMei===true?'Sim':c.optanteMei===false?'<b style="color:#ef4444">Não, segundo a Receita</b>':'')}${L('Situação na Receita',esc(c.situacao))}${L('Inscrição estadual',esc(c.ie))}${L('Inscrição municipal',esc(c.im))}</div>
+ <div class="fin-c"><b>Endereço e contato</b>${L('Endereço',end)}${L('Telefone',esc(c.telefone))}${L('WhatsApp',esc(c.whatsapp))}${L('E-mail',esc(c.email))}${L('Site / Instagram',esc(c.site))}
+ <div style="margin-top:14px"><b>Responsável (titular do MEI)</b>${L('Nome',esc(c.respNome))}${L('CPF',cpf)}</div></div>
+ <div class="fin-c"><b>Contador</b>${L('Nome',esc(c.contNome))}${L('Escritório',esc(c.contEscritorio))}${L('CRC',esc(c.contCrc))}${L('E-mail',esc(c.contEmail))}${L('Telefone',esc(c.contTel))}${!c.contNome?'<p class="mut" style="font-size:13px">Sem contador cadastrado.</p>':''}</div></div>
+ ${c.optanteMei===false?'<div class="alert err">A Receita informa que este CNPJ <b>não é optante pelo MEI</b>. Confira com o contador: os limites e o DAS desta tela valem só para MEI.</div>':''}`}
+function fEmpresa(){const c=finCfg(),v=k=>esc(c[k]||''),pri=appProfile?.is_principal;
+ modal('Dados da empresa',`<section class="vit-sec"><h4><span>1</span>Empresa</h4>
+ <label>CNPJ<input name="cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" value="${v('cnpj')}" oninput="mascaraCnpj(this);this.form.dataset.cnpjConsultado='';empExtras(this)"></label><small id="cnpj-info" aria-live="polite">Digite o CNPJ: o app busca o resto na Receita.</small>
+ <label>Razão social<input name="razaoSocial" required value="${v('razaoSocial')}"></label>
+ <div class="g2"><label>Nome fantasia<input name="nomeFantasia" value="${v('nomeFantasia')}"></label><label>Data de abertura<input name="abertura" type="date" value="${v('abertura')}"></label></div>
+ <div class="g2"><label>Atividade<select name="atividade">${EMP_ATIV.map(([k,l])=>`<option value="${k}"${(c.atividade||'industria')===k?' selected':''}>${l}</option>`).join('')}</select></label><label>CNAE<input name="cnae" value="${v('cnae')}" placeholder="ex.: 1412-6/01"></label></div>
+ <input type="hidden" name="cnaeDesc" value="${v('cnaeDesc')}"><input type="hidden" name="optanteMei" value="${c.optanteMei===undefined?'':c.optanteMei}"><input type="hidden" name="situacao" value="${v('situacao')}">
+ <div class="g2"><label>Inscrição estadual<input name="ie" value="${v('ie')}" placeholder="a Receita não informa: digite"></label><label>Inscrição municipal<input name="im" value="${v('im')}"></label></div>
+ <label>Logo (PNG ou JPG)<input type="file" accept="image/png,image/jpeg,image/webp" onchange="empLogo(this)"></label><input type="hidden" name="logo" value="${v('logo')}"><img id="emp-logo" alt="" src="${v('logo')}" style="max-height:48px;${c.logo?'':'display:none'}"></section>
+ <section class="vit-sec"><h4><span>2</span>Endereço e contato</h4>
+ <div class="g2"><label>CEP<input name="cep" inputmode="numeric" value="${v('cep')}"></label><label>Rua<input name="logradouro" value="${v('logradouro')}"></label></div>
+ <div class="g2"><label>Número<input name="numero" value="${v('numero')}"></label><label>Complemento<input name="complemento" value="${v('complemento')}"></label></div>
+ <div class="g2"><label>Bairro<input name="bairro" value="${v('bairro')}"></label><label>Cidade<input name="municipio" value="${v('municipio')}"></label></div>
+ <div class="g2"><label>UF<input name="uf" maxlength="2" style="text-transform:uppercase" value="${v('uf')}"></label><label>Telefone<input name="telefone" type="tel" value="${v('telefone')}"></label></div>
+ <div class="g2"><label>WhatsApp<input name="whatsapp" type="tel" value="${v('whatsapp')}"></label><label>E-mail<input name="email" type="email" value="${v('email')}"></label></div>
+ <label>Site / Instagram<input name="site" value="${v('site')}"></label></section>
+ <section class="vit-sec"><h4><span>3</span>Responsável (titular do MEI)</h4><div class="g2"><label>Nome<input name="respNome" value="${v('respNome')}"></label>
+ ${pri?`<label>CPF<input name="cpf" inputmode="numeric" placeholder="000.000.000-00" value="${v('respCpf')}"></label>`:'<label>CPF<input disabled value="só o admin principal vê"></label>'}</div></section>
+ <section class="vit-sec"><h4><span>4</span>Contador</h4><div class="g2"><label>Nome<input name="contNome" value="${v('contNome')}"></label><label>Escritório<input name="contEscritorio" value="${v('contEscritorio')}"></label></div>
+ <div class="g2"><label>CRC<input name="contCrc" value="${v('contCrc')}" placeholder="ex.: MG-123456/O"></label><label>Telefone<input name="contTel" type="tel" value="${v('contTel')}"></label></div>
+ <label>E-mail<input name="contEmail" type="email" value="${v('contEmail')}"></label></section>`,
+ async f=>{const T=k=>String(f[k]||'').trim(),d={...finCfg(),tipo:'config'};
+  for(const k of ['cnpj','razaoSocial','nomeFantasia','abertura','atividade','cnae','cnaeDesc','situacao','ie','im','logo','cep','logradouro','numero','complemento','bairro','municipio','telefone','whatsapp','email','site','respNome','contNome','contEscritorio','contCrc','contTel','contEmail'])d[k]=T(k);
+  d.uf=T('uf').toUpperCase();const dg=x=>x.replace(/\D/g,''),ft=x=>{const n=dg(x);return n.length===11?`(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`:n.length===10?`(${n.slice(0,2)}) ${n.slice(2,6)}-${n.slice(6)}`:x};if(dg(d.cep).length===8)d.cep=dg(d.cep).replace(/(\d{5})(\d{3})/,'$1-$2');for(const k of ['telefone','whatsapp','contTel'])d[k]=ft(d[k]);if(pri)d.respCpf=T('cpf');d.optanteMei=f.optanteMei==='true'?true:f.optanteMei==='false'?false:undefined;if(d.optanteMei===undefined)delete d.optanteMei;
+  await db.doc('fin/mei').set(d)})}
+// além do que o buscaCnpj já preenche: fantasia, abertura, CNAE, se é optante pelo MEI e a situação
+async function empExtras(el){const f=el.form,cnpj=normalizaCnpj(el.value);if(cnpj.length!==14||f.dataset.empExtra===cnpj)return;f.dataset.empExtra=cnpj;
+ try{const r=await fetch('https://brasilapi.com.br/api/cnpj/v1/'+cnpj);if(!r.ok)return;const d=await r.json(),E=f.elements;
+  const set=(k,x)=>{if(x&&!String(E[k].value).trim())E[k].value=x};
+  set('nomeFantasia',d.nome_fantasia);set('abertura',d.data_inicio_atividade);
+  if(d.cnae_fiscal){const n=String(d.cnae_fiscal).padStart(7,'0');set('cnae',`${n.slice(0,4)}-${n[4]}/${n.slice(5)}`);E.cnaeDesc.value=d.cnae_fiscal_descricao||''}
+  if(typeof d.opcao_pelo_mei==='boolean')E.optanteMei.value=String(d.opcao_pelo_mei);E.situacao.value=d.descricao_situacao_cadastral||'';
+  const st=f.querySelector('#cnpj-info');if(st&&typeof d.opcao_pelo_mei==='boolean')st.textContent+=(d.opcao_pelo_mei?' · Optante pelo MEI.':' · Atenção: a Receita diz que NÃO é optante pelo MEI.')}catch(e){console.warn('cnpj extras',e)}}
+// logo reduzido para no máximo 400 px (fica no próprio registro, sem depender de upload)
+function empLogo(inp){const fl=inp.files?.[0];if(!fl)return;const im=new Image();im.onload=()=>{const k=Math.min(1,400/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+ const u=cv.toDataURL('image/png');inp.form.elements.logo.value=u;const pv=document.getElementById('emp-logo');pv.src=u;pv.style.display='block';URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(fl)}
 function finContas(ed){
  const l=finDe('conta').sort((a,b)=>(b.ativa!==false)-(a.ativa!==false)||(a.nome||'').localeCompare(b.nome||''));
  const tot=l.filter(x=>x.ativa!==false).reduce((a,x)=>a+(+x.saldoInicial||0),0);
