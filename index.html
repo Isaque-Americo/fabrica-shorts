@@ -181,6 +181,7 @@ table.gr{min-width:0}table.gr th.n,table.gr td:not(:first-child){text-align:cent
 .r2 select,.r2 input{flex:1;width:auto;min-width:0}
 .lg-nome{font-size:30px!important;letter-spacing:.02em;line-height:1}.lg-novo{margin:14px 0 0;font-size:14px;color:var(--mut)}.lnk{background:none;border:0;padding:0;color:var(--ac);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.ac-tipo{display:flex;gap:18px}.ac-tipo label{display:flex;gap:6px;align-items:center;margin:0}.ac-tipo input{width:auto}
 .ped-acoes{flex-wrap:wrap;gap:8px}
+#aviso-cad{position:fixed;z-index:50;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:min(460px,calc(100vw - 32px));animation:avisoIn .35s cubic-bezier(.2,.8,.2,1)}.aviso-cad-in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;background:var(--card,#1c1c1e);border:1px solid var(--fill);border-radius:14px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.35)}.aviso-cad-ic{width:30px;height:30px;border-radius:50%;background:var(--fill);color:#0e0e0f;font:800 20px/30px sans-serif;text-align:center}.aviso-cad-in b{display:block}.aviso-cad-in span{font-size:14px;color:var(--mut)}.aviso-cad-bt{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}@keyframes avisoIn{from{transform:translateY(20px);opacity:0}}@media (prefers-reduced-motion:reduce){#aviso-cad{animation:none}}
 .pw{display:flex;gap:6px;align-items:center}.pw-regras{list-style:none;margin:-4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:2px 12px;font-size:13px;color:var(--mut)}.pw-regras li.ok{color:var(--ok,#1a7f37);font-weight:600}button.pri:disabled{opacity:.45;cursor:not-allowed}.pw input{flex:1;min-width:0}.olho{padding:6px 10px!important}
 .roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
 .login-account-list{max-height:180px;overflow-y:auto}
@@ -1129,7 +1130,7 @@ const h=hoje.getFullYear()*12+hoje.getMonth(),noMes=k=>soma(ok.filter(o=>mesDe(o
 const etapas={Pendente:0,Aprovado:0,'Em corte':0,Faturado:0,Enviado:0,Entregue:0};
 const valEt={};pedidos.forEach(o=>{const s=st(o)==='Aprovado'&&o.ordemId?'Em corte':st(o);if(s in etapas){etapas[s]++;valEt[s]=(valEt[s]||0)+pedTotal(o)}});
 const ROT=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const atencao=[['aprovar',etapas.Pendente],['semMolde',produtos.filter(p=>!temMolde(p)).length],['estoqueBaixo',produtos.filter(p=>tot(p)<=(+p.min||0)).length],['semRep',ok.filter(o=>!reps.some(r=>r.id===o.repId)).length]].filter(([,n])=>n>0).map(([tipo,n])=>({tipo,n}));
+const atencao=[['aprovar',etapas.Pendente],['semMolde',produtos.filter(p=>!temMolde(p)).length],['estoqueBaixo',produtos.filter(p=>(+p.min||0)>0&&tot(p)<=+p.min).length],['semRep',ok.filter(o=>!reps.some(r=>r.id===o.repId)).length]].filter(([,n])=>n>0).map(([tipo,n])=>({tipo,n}));
 const nMes=ok.filter(o=>mesDe(o)===h).length;
 return {mesAtual:noMes(h),mesAnt:ant,rotAnt:ROT[(h-1)%12],nMes,valEt,vendido:soma(ok),aprovado:soma(pedidos.filter(o=>['Aprovado','Faturado','Enviado','Entregue'].includes(o.status))),varPct:ant?Math.round((noMes(h)-ant)/ant*100):null,etapas,meses:[5,4,3,2,1,0].map(i=>({rot:ROT[(h-i)%12],v:noMes(h-i)})),atencao};
 }
@@ -1173,6 +1174,19 @@ sb.auth.onAuthStateChange(async (e,s)=>{if(e==='PASSWORD_RECOVERY'&&s){history.r
 }
 })();
 
+// cadastros feitos pela tela de login esperando liberação: aviso em destaque para o admin, com atalho para a aba certa
+const cadPendentes=()=>(S.cadastros||[]).filter(x=>x.origem==='autocadastro'&&x.acessoStatus==='pendente');
+function irCadastros(tipo){cadastroAba=tipo==='representante'?'representante':'lojista';tab='cadastros';document.getElementById('aviso-cad')?.remove();render();scrollTo(0,0)}
+function avisoCadastros(){const el=document.getElementById('aviso-cad');
+ if(appProfile?.role!=='admin'||!pode('cadastros','ver')||tab==='cadastros'){el?.remove();return}
+ const l=cadPendentes(),chave=l.map(x=>x.username).sort().join(',');let visto='';try{visto=sessionStorage.getItem('avisoCadVisto')||''}catch(e){}
+ if(!l.length||visto===chave){el?.remove();return}
+ const lj=l.filter(x=>x.tipoCadastro!=='representante').length,rp=l.length-lj,tipo=rp&&!lj?'representante':'lojista';
+ const txt=[lj&&`${lj} lojista${lj>1?'s':''}`,rp&&`${rp} representante${rp>1?'s':''}`].filter(Boolean).join(' e ');
+ const html=`<div class="aviso-cad-in"><span class="aviso-cad-ic" aria-hidden="true">+</span><div><b>Novo cadastro esperando liberação</b><span>${txt} ${l.length>1?'se cadastraram':'se cadastrou'} pela tela de login: ${l.slice(0,2).map(x=>esc(x.store_name||x.nome||x.username)).join(', ')}${l.length>2?'…':''}</span></div>
+ <div class="aviso-cad-bt"><button class="pri" onclick="irCadastros('${tipo}')">Ver cadastros</button><button class="ghost" onclick="try{sessionStorage.setItem('avisoCadVisto','${esc(chave)}')}catch(e){};document.getElementById('aviso-cad')?.remove()">Depois</button></div></div>`;
+ if(el){el.innerHTML=html;return}
+ const d=document.createElement('div');d.id='aviso-cad';d.setAttribute('role','status');d.innerHTML=html;document.body.append(d)}
 function render(){
 const tabs=appProfile?.role==='lojista'?TABS_LOJISTA:appProfile?.role==='representante'?TABS_REP:[...TABS_ADMIN.filter(([k])=>pode(Acesso.ABA_AREA[k],'ver')),...(appProfile?.is_principal?[['administradores','Administradores']]:[])];
 if(!tabs.length){$('#sidebar-nav').innerHTML='';$('#page-title').textContent='Sem acesso';const shell=document.getElementById('app-shell');if(shell)shell.style.display='flex';$('#app').innerHTML='<div class="alert">Sem acesso a nenhuma área; fale com o administrador principal.</div>';return}
@@ -1188,6 +1202,7 @@ const a=$('#app');
 if(!db&&ready){a.innerHTML='<div class="alert">Não foi possível conectar ao banco de dados. Verifique sua internet e recarregue a página.</div>';return}
 a.innerHTML=({painel,produtos,catalogo,materia,pedidos,fabricar,reps,cadastros,estoque,moldes:moldesPage,administradores:adminAccountsPage})[tab]();
 rotula(a);
+avisoCadastros();
 if(tab==='administradores'&&!adminAccounts.length&&!adminAccountsLoading&&!adminAccountsError)carregarAdministradores();
 if(tab==='moldes'&&!moldesCarregado&&!moldesCarregando)carregarListaMoldes();
 if(tab==='painel'&&appProfile?.role==='lojista')maisPedidosLojas();
@@ -1440,11 +1455,11 @@ const dia=hoje.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'l
 const vp=D.varPct;
 const maior=Math.max(...D.meses.map(m=>m.v))||1;
 const AT={aprovar:[n=>`<b>${n} pedido(s)</b> esperando aprovação`,'pedidos','Pendente','var(--fill)'],semMolde:[n=>`<b>${n} produto(s) sem molde</b>: não entram em pedido`,'produtos','','var(--bad)'],estoqueBaixo:[n=>`<b>${n} produto(s)</b> com estoque no mínimo ou abaixo`,'produtos','','var(--warn)'],semRep:[n=>`<b>${n} pedido(s)</b> com representante sem cadastro: não entram na comissão`,'pedidos','','var(--mut)']};
-const PZ=pnPrazos(S.pedidos,hoje),baixos=S.produtos.filter(p=>tot(p)<=(+p.min||0)).sort((a,b)=>tot(a)-tot(b));
+const PZ=pnPrazos(S.pedidos,hoje),baixos=S.produtos.filter(p=>(+p.min||0)>0&&tot(p)<=+p.min).sort((a,b)=>tot(a)-tot(b));
 AT.estoqueBaixo[0]=n=>`<b>${n} produto(s)</b> com estoque no mínimo ou abaixo<small class="pn-det">${baixos.slice(0,3).map(p=>`${esc(p.ref)} · ${tot(p)} pç (mín. ${+p.min||0})`).join('<br>')}${n>3?'<br>…':''}</small>`;
 const extra=[PZ.atrasados.length&&vai('pedidos','','al',`<span class="dot" style="background:var(--bad)"></span><span><b>${PZ.atrasados.length} pedido(s) atrasado(s)</b>: prazo de entrega já passou<small class="pn-det">${PZ.atrasados.slice(0,3).map(o=>`#${o.numero} ${esc(o.cliente||'')} · ${dataBR(o.prazo)}`).join('<br>')}</small></span><span class="pn-seta" aria-hidden="true">›</span>`),
 PZ.proximos.length&&vai('pedidos','','al',`<span class="dot" style="background:var(--warn)"></span><span><b>${PZ.proximos.length} pedido(s)</b> com entrega nos próximos 7 dias<small class="pn-det">${PZ.proximos.slice(0,3).map(o=>`#${o.numero} ${esc(o.cliente||'')} · ${dataBR(o.prazo)}`).join('<br>')}</small></span><span class="pn-seta" aria-hidden="true">›</span>`),
-(()=>{const n=(S.cadastros||[]).filter(x=>x.origem==='autocadastro'&&x.acessoStatus==='pendente').length;return n&&vai('cadastros','','al',`<span class="dot" style="background:var(--fill)"></span><span><b>${n} cadastro(s) novo(s)</b> pela tela de login esperando liberação</span><span class="pn-seta" aria-hidden="true">›</span>`)})(),
+(()=>{const l=cadPendentes(),n=l.length;return n&&pode('cadastros','ver')&&`<a class="al" href="#" onclick="irCadastros('${l[0].tipoCadastro==='representante'?'representante':'lojista'}');return false"><span class="dot" style="background:var(--fill)"></span><span><b>${n} cadastro(s) novo(s)</b> pela tela de login esperando liberação<small class="pn-det">${l.slice(0,3).map(x=>esc((x.tipoCadastro==='representante'?'Representante: ':'Lojista: ')+(x.store_name||x.nome||x.username))).join('<br>')}</small></span><span class="pn-seta" aria-hidden="true">›</span></a>`})(),
 PZ.parados.length&&vai('pedidos','Pendente','al',`<span class="dot" style="background:var(--fill)"></span><span><b>${PZ.parados.length} pedido(s) parado(s)</b>: pendentes há mais de 3 dias</span><span class="pn-seta" aria-hidden="true">›</span>`)].filter(Boolean).join('');
 const MI=pnMesInfo(S.pedidos,hoje),TOP=pnTop(S.pedidos,hoje,30);
 const atencao=extra+D.atencao.map(({tipo,n})=>{const [txt,aba,f,cor]=AT[tipo];return vai(aba,f,'al',`<span class="dot" style="background:${cor}"></span><span>${txt(n)}</span><span class="pn-seta" aria-hidden="true">›</span>`)}).join('');
