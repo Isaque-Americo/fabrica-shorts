@@ -1421,7 +1421,7 @@ async function delPago(id,pid){if(!confirm('Desfazer este pagamento? Ele volta a
 const d={...atual};delete d.id;d.pagos=(atual.pagos||[]).filter(p=>p.id!==pid);try{await db.doc('reps/'+id).set(d);dlg.close();aviso('Pagamento desfeito.')}catch(e){aviso(e.message)}}
 
 // ===== FINANCEIRO (etapa 1: limite do MEI, contas bancárias e categorias). Tudo na coleção 'fin', separado por data.tipo =====
-let finAba='receber',recFiltro='abertos',recBusca='';
+let finAba='receber',recFiltro='abertos',recBusca='',pagFiltro='abertos',pagBusca='';
 const finDe=t=>(S.fin||[]).filter(x=>x.tipo===t);
 const finCfg=()=>(S.fin||[]).find(x=>x.id==='mei')||{};
 const FIN_TIPOCONTA={corrente:'Conta corrente',poupanca:'Poupança',caixa:'Caixa (dinheiro)',pagamento:'Conta de pagamento / Pix',cartao:'Maquininha de cartão'};
@@ -1446,9 +1446,9 @@ function meiResumo(ano){
  const meses=Array.from({length:12},(_,i)=>doAno.filter(o=>FIN_FATURADO.includes(o.status)&&+String(o.data).slice(5,7)===i+1).reduce((a,o)=>a+pedTotal(o),0));
  return {fat,cart,meses,lim:meiLimite(ano)}}
 function financeiro(){
- const ed=pode('financeiro'),ab=[['receber','A receber'],['mei','Limite do MEI'],['empresa','Dados da empresa'],['contas','Contas e caixa'],['cats','Categorias']];
+ const ed=pode('financeiro'),ab=[['receber','A receber'],['pagar','A pagar'],['mei','Limite do MEI'],['empresa','Dados da empresa'],['contas','Contas e caixa'],['cats','Categorias']];
  const tabs=`<div class="fin-tabs" role="group" aria-label="Seções do financeiro">${ab.map(([k,l])=>`<button class="sm" aria-pressed="${finAba===k}" onclick="finAba='${k}';render()">${l}</button>`).join('')}</div>`;
- return `<div id="fin">${tabs}${({receber:finReceber,mei:finMei,empresa:finEmpresa,contas:finContas,cats:finCats})[finAba](ed)}</div>`}
+ return `<div id="fin">${tabs}${({receber:finReceber,pagar:finPagar,mei:finMei,empresa:finEmpresa,contas:finContas,cats:finCats})[finAba](ed)}</div>`}
 
 // ===== CONTAS A RECEBER (fin, tipo 'receber'): uma linha por parcela =====
 const hojeISO=()=>new Date().toLocaleDateString('sv');
@@ -1460,7 +1460,8 @@ const recDe=()=>finDe('receber').filter(x=>x.status!=='cancelado');
 const recAtraso=x=>x.status==='aberto'&&x.venc<hojeISO();
 const recDias=x=>Math.round((new Date(hojeISO())-new Date(x.venc))/864e5);
 // saldo da conta = saldo inicial + recebido nela depois da data do saldo
-function contaSaldo(c){return (+c.saldoInicial||0)+recDe().filter(x=>x.status==='pago'&&x.contaId===c.id&&(!c.dataSaldo||(x.pagoEm||'')>=c.dataSaldo)).reduce((a,x)=>a+(+x.recebido||0),0)}
+function contaSaldo(c){const dep=x=>x.status==='pago'&&x.contaId===c.id&&(!c.dataSaldo||(x.pagoEm||'')>=c.dataSaldo);
+ return (+c.saldoInicial||0)+recDe().filter(dep).reduce((a,x)=>a+(+x.recebido||0),0)-pagDe().filter(dep).reduce((a,x)=>a+(+x.pago||0),0)}
 // pedidos aprovados (ou adiante) que ainda não viraram parcelas
 const recPedSem=()=>S.pedidos.filter(o=>['Aprovado','Em corte','Faturado','Enviado','Entregue'].includes(o.status)&&!finDe('receber').some(x=>x.pedidoId===o.id));
 function finReceber(ed){
@@ -1557,6 +1558,68 @@ function recBaixa(id){const x=finDe('receber').find(r=>r.id===id);if(!x)return;c
  async f=>{const d={...x,status:'pago',pagoEm:f.pagoEm,contaId:f.contaId,juros:+f.juros||0,descv:+f.descv||0,recebido:+f.recebido||0};if(d.cheque&&d.cheque.sit==='mao')d.cheque={...d.cheque,sit:'compensado'};delete d.id;await db.doc('fin/'+id).set(d)})}
 async function recEstorna(id){const x=finDe('receber').find(r=>r.id===id);if(!x||!await confirma('Desfazer o recebimento de '+brl(x.recebido)+' de '+(x.cliente||'')+'? A parcela volta para em aberto.'))return;
  const d={...x,status:'aberto'};for(const k of ['id','pagoEm','recebido','juros','descv'])delete d[k];await db.doc('fin/'+id).set(d)}
+
+// ===== CONTAS A PAGAR (fin, tipo 'pagar'): uma linha por vencimento =====
+const PAG_FORMA={boleto:'Boleto',pix:'Pix',transferencia:'Transferência',debito_auto:'Débito automático',cartao:'Cartão',dinheiro:'Dinheiro',cheque:'Cheque'};
+const pagDe=()=>finDe('pagar').filter(x=>x.status!=='cancelado');
+const pagAtraso=x=>x.status==='aberto'&&x.venc<hojeISO();
+const catNome=id=>finDe('categoria').find(k=>k.id===id)?.nome||'';
+function finPagar(ed){
+ const h=hojeISO(),l=pagDe(),ab=l.filter(x=>x.status==='aberto'),mes=h.slice(0,7),soma=a=>a.reduce((t,x)=>t+(+x.valor||0),0);
+ const atr=ab.filter(pagAtraso),hoje=ab.filter(x=>x.venc===h),sem=ab.filter(x=>x.venc>h&&x.venc<=somaDias(h,7)),doMes=ab.filter(x=>(x.venc||'').startsWith(mes));
+ const pagoMes=l.filter(x=>x.status==='pago'&&(x.pagoEm||'').startsWith(mes)).reduce((t,x)=>t+(+x.pago||0),0);
+ const card=(t,v,sub,cor,f)=>`<button class="fin-c" style="text-align:left;cursor:pointer;font:inherit;color:inherit${pagFiltro===f?';outline:2px solid var(--fill,#f97316)':''}" onclick="pagFiltro='${f}';render()"><small>${t}</small><div class="v"${cor?` style="color:${cor}"`:''}>${brl(v)}</div><small>${sub}</small></button>`;
+ const q=pagBusca.trim().toLowerCase();
+ let lista=pagFiltro==='atrasados'?atr:pagFiltro==='hoje'?hoje:pagFiltro==='semana'?sem:pagFiltro==='mes'?doMes:pagFiltro==='pagos'?l.filter(x=>x.status==='pago'):pagFiltro==='todos'?l:ab;
+ if(q)lista=lista.filter(x=>[x.fornecedor,x.desc,catNome(x.catId),x.doc].join(' ').toLowerCase().includes(q));
+ lista=lista.slice().sort((a,b)=>pagFiltro==='pagos'?(b.pagoEm||'').localeCompare(a.pagoEm||''):(a.venc||'').localeCompare(b.venc||''));
+ const sit=x=>x.status==='pago'?`<span class="pill" style="background:var(--ok,#22c55e);color:#0e0e0f">Pago ${dBR(x.pagoEm)}</span>`:pagAtraso(x)?`<span class="pill" style="background:#ef4444;color:#fff">${recDias(x)} dia(s) em atraso</span>`:x.venc===h?'<span class="pill">Vence hoje</span>':'<span class="mut">A vencer</span>';
+ const linhas=lista.map(x=>`<tr><td>${dBR(x.venc)}</td><td>${esc(x.fornecedor||'—')}<small>${[esc(x.desc||''),x.parcelas>1&&`${x.parcela}/${x.parcelas}`,x.recorrente&&'<span title="repete todo mês">↻ mensal</span>'].filter(Boolean).join(' · ')}</small></td><td>${esc(catNome(x.catId)||'—')}</td><td>${PAG_FORMA[x.forma]||'—'}</td><td class="n">${brl(x.valor)}${x.status==='pago'&&Math.abs((+x.pago||0)-(+x.valor||0))>.004?`<small>pago ${brl(x.pago)}</small>`:''}</td><td>${sit(x)}</td>
+ <td>${ed?(x.status==='pago'?`<button class="sm" onclick="pagEstorna('${x.id}')">Estornar</button>`:`<button class="sm pri" onclick="pagBaixa('${x.id}')">Pagar</button><button class="sm" onclick="fPag('${x.id}')">Editar</button><button class="sm del" onclick="pagExcluir('${x.id}')">Excluir</button>`):''}</td></tr>`).join('');
+ // gasto do mês por grupo de categoria (o que já foi pago)
+ const grp={};for(const x of l.filter(x=>x.status==='pago'&&(x.pagoEm||'').startsWith(mes))){const k=finDe('categoria').find(c=>c.id===x.catId)?.grupo||'Sem categoria';grp[k]=(grp[k]||0)+(+x.pago||0)}
+ const cfg=finCfg(),anoDas=new Date().getFullYear(),temDas=l.some(x=>x.das&&(x.venc||'').startsWith(String(anoDas)));
+ return `<div class="fin-g">${card('Em atraso',soma(atr),atr.length+' conta(s)',atr.length?'#ef4444':'','atrasados')}${card('Vence hoje',soma(hoje),hoje.length+' conta(s)','','hoje')}${card('Próximos 7 dias',soma(sem),sem.length+' conta(s)','','semana')}${card('A pagar no mês',soma(doMes),doMes.length+' conta(s)','','mes')}${card('Pago no mês',pagoMes,'clique para ver os pagos','var(--ok,#22c55e)','pagos')}</div>
+ ${ed&&!temDas?`<div class="alert" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>O <b>DAS do MEI</b> de ${anoDas} ainda não está nas contas a pagar.</span><button class="sm pri" onclick="pagDas(${anoDas})">Lançar os DAS de ${anoDas} (dia 20)</button></div>`:''}
+ <div class="bar" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center"><div style="display:flex;gap:6px;flex-wrap:wrap">${[['abertos','Em aberto'],['atrasados','Atrasados'],['mes','Do mês'],['pagos','Pagos'],['todos','Todos']].map(([k,t])=>`<button class="sm" aria-pressed="${pagFiltro===k}" onclick="pagFiltro='${k}';render()"${pagFiltro===k?' style="background:var(--fill,#f97316);color:#0e0e0f"':''}>${t}</button>`).join('')}
+ <input type="search" placeholder="Buscar fornecedor, descrição…" value="${esc(pagBusca)}" oninput="pagBusca=this.value;clearTimeout(window._pb);window._pb=setTimeout(()=>{render();const i=document.querySelector('#fin input[type=search]');i&&(i.focus(),i.setSelectionRange(i.value.length,i.value.length))},350)" style="min-width:220px"></div>
+ ${ed?'<button class="pri" onclick="fPag()">+ Nova conta a pagar</button>':''}</div>
+ <div class="tw"><table><tr><th>Vencimento</th><th>Fornecedor</th><th>Categoria</th><th>Forma</th><th class="n">Valor</th><th>Situação</th><th></th></tr>${linhas||`<tr><td colspan="7" class="empty">${l.length?'Nada neste filtro.':'Nenhuma conta a pagar ainda. Lance tecido, aviamentos, facção, aluguel, energia…'}</td></tr>`}</table></div>
+ ${Object.keys(grp).length?`<div class="fin-c" style="margin-top:16px"><b>Pago no mês por grupo</b>${Object.entries(grp).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#333)"><span>${esc(g)}</span><b>${brl(v)}</b></div>`).join('')}<small style="margin-top:6px">"Retiradas do dono" aparece separado: não é despesa da empresa.</small></div>`:''}`}
+function fPag(id){const x=id?finDe('pagar').find(k=>k.id===id)||{}:{forma:'boleto',venc:hojeISO()};
+ const cats=finDe('categoria').filter(k=>k.natureza==='despesa'),contas=finDe('conta').filter(k=>k.ativa!==false);
+ const forn=[...new Set(finDe('pagar').map(k=>k.fornecedor).filter(Boolean))];
+ modal(id?'Editar conta a pagar':'Nova conta a pagar',`<div class="g2"><label>Fornecedor / a quem pagar<input name="fornecedor" required list="pag-forn" value="${esc(x.fornecedor)}"></label><label>Descrição<input name="desc" value="${esc(x.desc)}" placeholder="ex.: 50 m de tactel preto"></label></div>
+ <datalist id="pag-forn">${forn.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <div class="g2"><label>Categoria<select name="catId" required><option value="">— escolha —</option>${cats.map(k=>`<option value="${k.id}"${x.catId===k.id?' selected':''}>${esc(k.grupo)} · ${esc(k.nome)}</option>`).join('')}</select></label><label>Valor${id?'':' total'} (R$)<input name="valor" type="number" step="0.01" min="0.01" required value="${x.valor??''}"></label></div>
+ <div class="g2"><label>${id?'Vencimento':'1º vencimento'}<input name="venc" type="date" required value="${esc(x.venc)}"></label><label>Forma<select name="forma">${Object.entries(PAG_FORMA).map(([k,l])=>`<option value="${k}"${x.forma===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
+ <div class="g2"><label>Conta que paga<select name="contaId"><option value="">—</option>${contas.map(k=>`<option value="${k.id}"${x.contaId===k.id?' selected':''}>${esc(k.nome)}</option>`).join('')}</select></label><label>Nº do documento / nota<input name="doc" value="${esc(x.doc)}"></label></div>
+ ${id?'':`<fieldset><legend>Repetição</legend><div class="g2"><label>Como<select name="rep"><option value="1">Uma vez só</option><option value="parc">Parcelado (divide o valor)</option><option value="mensal">Repete todo mês (mesmo valor)</option></select></label><label>Quantas vezes<input name="vezes" type="number" min="1" max="60" value="12"></label></div><small>Parcelado: o valor total é dividido. Todo mês: cria uma conta por mês com o mesmo valor (aluguel, internet, contador…).</small></fieldset>`}
+ <label>Observação<input name="obs" value="${esc(x.obs)}"></label>`,
+ async f=>{const base={tipo:'pagar',status:x.status||'aberto',fornecedor:f.fornecedor.trim(),desc:(f.desc||'').trim(),catId:f.catId,forma:f.forma,contaId:f.contaId||'',doc:(f.doc||'').trim(),obs:(f.obs||'').trim()};
+  if(id){const d={...x,...base,valor:+f.valor,venc:f.venc};delete d.id;await db.doc('fin/'+id).set(d);return}
+  const n=f.rep==='1'?1:Math.max(1,Math.min(60,+f.vezes||1)),grupo=Date.now().toString(36),cent=Math.round(+f.valor*100);
+  for(let i=0;i<n;i++){const v=f.rep==='parc'?(Math.floor(cent/n)+(i===0?cent-Math.floor(cent/n)*n:0))/100:+f.valor;
+   const ven=(()=>{const t=new Date(f.venc+'T12:00:00'),dia=t.getDate();t.setDate(1);t.setMonth(t.getMonth()+i);t.setDate(Math.min(dia,new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return t.toLocaleDateString('sv')})();
+   await db.collection('fin').add({...base,valor:v,venc:ven,parcela:i+1,parcelas:f.rep==='parc'?n:1,recorrente:f.rep==='mensal',grupo,criadoEm:new Date().toISOString()})}})}
+function pagBaixa(id){const x=finDe('pagar').find(k=>k.id===id);if(!x)return;const contas=finDe('conta').filter(k=>k.ativa!==false);
+ modal(`Pagar · ${esc(x.fornecedor||'')}`,`<p>${esc(x.desc||catNome(x.catId))} · vencimento ${dBR(x.venc)} · <b>${brl(x.valor)}</b>${pagAtraso(x)?` · <b style="color:#ef4444">${recDias(x)} dia(s) de atraso</b>`:''}</p>
+ <div class="g2"><label>Data do pagamento<input name="pagoEm" type="date" required value="${hojeISO()}"></label><label>Conta<select name="contaId" required><option value="">— escolha —</option>${contas.map(k=>`<option value="${k.id}"${x.contaId===k.id||contas.length===1?' selected':''}>${esc(k.nome)}</option>`).join('')}</select></label></div>
+ <div class="g2"><label>Juros / multa (R$)<input name="juros" type="number" step="0.01" min="0" value="0" oninput="this.form.pago.value=(${+x.valor||0}+(+this.value||0)-(+this.form.descv.value||0)).toFixed(2)"></label><label>Desconto (R$)<input name="descv" type="number" step="0.01" min="0" value="0" oninput="this.form.pago.value=(${+x.valor||0}+(+this.form.juros.value||0)-(+this.value||0)).toFixed(2)"></label></div>
+ <label>Valor que saiu da conta (R$)<input name="pago" type="number" step="0.01" min="0" required value="${(+x.valor||0).toFixed(2)}"></label>${!contas.length?'<div class="alert">Cadastre uma conta em "Contas e caixa" antes.</div>':''}`,
+ async f=>{const d={...x,status:'pago',pagoEm:f.pagoEm,contaId:f.contaId,juros:+f.juros||0,descv:+f.descv||0,pago:+f.pago||0};delete d.id;await db.doc('fin/'+id).set(d)})}
+async function pagEstorna(id){const x=finDe('pagar').find(k=>k.id===id);if(!x||!await confirma('Desfazer o pagamento de '+brl(x.pago)+' para '+(x.fornecedor||'')+'? A conta volta para em aberto.'))return;
+ const d={...x,status:'aberto'};for(const k of ['id','pagoEm','pago','juros','descv'])delete d[k];await db.doc('fin/'+id).set(d)}
+async function pagExcluir(id){const x=finDe('pagar').find(k=>k.id===id);if(!x)return;
+ const futuras=x.grupo?finDe('pagar').filter(k=>k.grupo===x.grupo&&k.status==='aberto'&&k.venc>=x.venc&&k.id!==id):[];
+ if(futuras.length&&await confirma(`Esta conta faz parte de uma série. Excluir também as ${futuras.length} seguintes em aberto?`)){for(const k of [x,...futuras])await db.doc('fin/'+k.id).delete();return}
+ if(await confirma('Excluir esta conta a pagar?'))await db.doc('fin/'+id).delete()}
+// DAS do ano: 12 contas no dia 20 do mês seguinte à competência (o DAS de janeiro vence em 20/fev)
+async function pagDas(ano){const c=finCfg(),v=+c.das||DAS_2026[c.atividade||'industria'];let cat=finDe('categoria').find(k=>/das/i.test(k.nome));
+ if(!await confirma(`Lançar os DAS de ${brl(v)} de ${ano} que ainda vão vencer (todo dia 20 do mês seguinte à competência)? Os já vencidos ficam de fora: se algum não foi pago, lance à mão.`))return;
+ if(!cat){await db.collection('fin').add({tipo:'categoria',natureza:'despesa',grupo:'Impostos',nome:'DAS do MEI'});cat=finDe('categoria').find(k=>/das/i.test(k.nome))}
+ for(let m=1;m<=12;m++){const vm=m===12?`${ano+1}-01-20`:`${ano}-${String(m+1).padStart(2,'0')}-20`;if(vm<hojeISO())continue;
+  await db.collection('fin').add({tipo:'pagar',status:'aberto',fornecedor:'Receita Federal (PGMEI)',desc:`DAS competência ${String(m).padStart(2,'0')}/${ano}`,catId:cat?.id||'',forma:'boleto',valor:v,venc:vm,das:true,parcela:1,parcelas:1,criadoEm:new Date().toISOString()})}}
 function finMei(ed){
  const c=finCfg(),ano=new Date().getFullYear(),r=meiResumo(ano),pct=r.lim?r.fat/r.lim*100:0,pctC=r.lim?(r.fat+r.cart)/r.lim*100:0;
  const mesAt=new Date().getMonth()+1,media=r.fat/mesAt,proj=media*12,teto=r.lim*1.2;
@@ -1642,7 +1705,7 @@ function finContas(ed){
  <div class="tw"><table><tr><th>Conta</th><th>Tipo</th><th>Banco / agência / conta</th><th class="n">Saldo inicial</th><th>Em</th><th class="n">Saldo atual</th><th></th></tr>
  ${l.map(x=>`<tr${x.ativa===false?' style="opacity:.55"':''}><td>${esc(x.nome)}${x.ativa===false?' <small>(desativada)</small>':''}</td><td>${FIN_TIPOCONTA[x.tipoConta]||'—'}</td><td>${esc([x.banco,x.agencia&&'ag. '+x.agencia,x.numero&&'c/c '+x.numero].filter(Boolean).join(' · ')||'—')}</td><td class="n">${brl(x.saldoInicial)}</td><td>${x.dataSaldo?esc(x.dataSaldo.split('-').reverse().join('/')):'—'}</td><td class="n"><b>${brl(contaSaldo(x))}</b></td><td>${ed?`<button class="sm" onclick="fConta('${x.id}')">Editar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Cadastre as contas da empresa: banco, conta Pix, caixa em dinheiro e maquininha.</td></tr>'}
  ${l.length?`<tr><td colspan="5"><b>Saldo atual das contas ativas</b></td><td class="n"><b>${brl(tot)}</b></td><td></td></tr>`:''}</table></div>
- <p class="mut" style="font-size:13px">O saldo atual soma o saldo inicial e os recebimentos lançados na conta depois da data do saldo (as contas a pagar entram na próxima etapa). Use contas só da empresa: misturar com a conta pessoal é o erro mais comum do MEI.</p>`}
+ <p class="mut" style="font-size:13px">O saldo atual é o saldo inicial + o que foi recebido − o que foi pago nesta conta depois da data do saldo. Use contas só da empresa: misturar com a conta pessoal é o erro mais comum do MEI.</p>`}
 function fConta(id){const x=id?finDe('conta').find(c=>c.id===id)||{}:{};
  modal(id?'Editar conta':'Nova conta',`<label>Nome<input name="nome" required placeholder="Ex.: Nubank PJ, Caixa da loja" value="${esc(x.nome)}"></label>
  <label>Tipo<select name="tipoConta">${Object.entries(FIN_TIPOCONTA).map(([k,l])=>`<option value="${k}"${x.tipoConta===k?' selected':''}>${l}</option>`).join('')}</select></label>
