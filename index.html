@@ -1421,7 +1421,7 @@ async function delPago(id,pid){if(!confirm('Desfazer este pagamento? Ele volta a
 const d={...atual};delete d.id;d.pagos=(atual.pagos||[]).filter(p=>p.id!==pid);try{await db.doc('reps/'+id).set(d);dlg.close();aviso('Pagamento desfeito.')}catch(e){aviso(e.message)}}
 
 // ===== FINANCEIRO (etapa 1: limite do MEI, contas bancárias e categorias). Tudo na coleção 'fin', separado por data.tipo =====
-let finAba='receber',recFiltro='abertos',recBusca='',pagFiltro='todos',pagBusca='',pagAno=new Date().getFullYear(),pagMes=new Date().toLocaleDateString('sv').slice(0,7),pagIni='',pagFim='';
+let finAba='receber',recFiltro='abertos',recBusca='',fluxoDias=90,resMes=new Date().toLocaleDateString('sv').slice(0,7),pagFiltro='todos',pagBusca='',pagAno=new Date().getFullYear(),pagMes=new Date().toLocaleDateString('sv').slice(0,7),pagIni='',pagFim='';
 const finDe=t=>(S.fin||[]).filter(x=>x.tipo===t);
 const finCfg=()=>(S.fin||[]).find(x=>x.id==='mei')||{};
 const FIN_TIPOCONTA={corrente:'Conta corrente',poupanca:'Poupança',caixa:'Caixa (dinheiro)',pagamento:'Conta de pagamento / Pix',cartao:'Maquininha de cartão'};
@@ -1446,9 +1446,9 @@ function meiResumo(ano){
  const meses=Array.from({length:12},(_,i)=>doAno.filter(o=>FIN_FATURADO.includes(o.status)&&+String(o.data).slice(5,7)===i+1).reduce((a,o)=>a+pedTotal(o),0));
  return {fat,cart,meses,lim:meiLimite(ano)}}
 function financeiro(){
- const ed=pode('financeiro'),ab=[['receber','A receber'],['pagar','A pagar'],['mei','Limite do MEI'],['empresa','Dados da empresa'],['contas','Contas e caixa'],['cats','Categorias']];
+ const ed=pode('financeiro'),ab=[['receber','A receber'],['pagar','A pagar'],['fluxo','Fluxo de caixa'],['resultado','Resultado'],['mei','Limite do MEI'],['empresa','Dados da empresa'],['contas','Contas e caixa'],['cats','Categorias']];
  const tabs=`<div class="fin-tabs" role="group" aria-label="Seções do financeiro">${ab.map(([k,l])=>`<button class="sm" aria-pressed="${finAba===k}" onclick="finAba='${k}';render()">${l}</button>`).join('')}</div>`;
- return `<div id="fin">${tabs}${({receber:finReceber,pagar:finPagar,mei:finMei,empresa:finEmpresa,contas:finContas,cats:finCats})[finAba](ed)}</div>`}
+ return `<div id="fin">${tabs}${({receber:finReceber,pagar:finPagar,fluxo:finFluxo,resultado:finResultado,mei:finMei,empresa:finEmpresa,contas:finContas,cats:finCats})[finAba](ed)}</div>`}
 
 // ===== CONTAS A RECEBER (fin, tipo 'receber'): uma linha por parcela =====
 const hojeISO=()=>new Date().toLocaleDateString('sv');
@@ -1698,6 +1698,105 @@ async function pagDas(ano){const c=finCfg(),v=+c.das||DAS_2026[c.atividade||'ind
  if(!cat){await db.collection('fin').add({tipo:'categoria',natureza:'despesa',grupo:'Impostos',nome:'DAS do MEI'});cat=finDe('categoria').find(k=>/das/i.test(k.nome))}
  for(let m=1;m<=12;m++){const vm=m===12?`${ano+1}-01-20`:`${ano}-${String(m+1).padStart(2,'0')}-20`;if(vm<hojeISO())continue;
   await db.collection('fin').add({tipo:'pagar',status:'aberto',fornecedor:'Receita Federal (PGMEI)',desc:`DAS competência ${String(m).padStart(2,'0')}/${ano}`,catId:cat?.id||'',forma:'boleto',valor:v,venc:vm,das:true,parcela:1,parcelas:1,criadoEm:new Date().toISOString()})}}
+
+// ===== FLUXO DE CAIXA PROJETADO: saldo de hoje + o que vai entrar − o que vai sair, dia a dia =====
+function finFluxo(ed){
+ const h=hojeISO(),fim=somaDias(h,fluxoDias),contas=finDe('conta').filter(c=>c.ativa!==false),saldo0=contas.reduce((a,c)=>a+contaSaldo(c),0);
+ const recA=recDe().filter(x=>x.status==='aberto'),pagA=pagDe().filter(x=>x.status==='aberto');
+ const liq=x=>x.forma?.startsWith('cartao')&&x.taxa?(+x.valor||0)*(1-(+x.taxa||0)/100):+x.valor||0;
+ const recAtr=recA.filter(x=>x.venc<h),pagAtr=pagA.filter(x=>x.venc<h);
+ // contas a pagar atrasadas entram hoje (precisam ser pagas); recebimentos atrasados ficam fora (não dá para contar com eles)
+ const ev={};const add=(d,k,v,x)=>{(ev[d]=ev[d]||{e:0,s:0,it:[]})[k]+=v;ev[d].it.push(x)};
+ for(const x of recA)if(x.venc>=h&&x.venc<=fim)add(x.venc,'e',liq(x),x);
+ for(const x of pagA)if(x.venc<=fim)add(x.venc<h?h:x.venc,'s',+x.valor||0,x);
+ const dias=[];let sd=saldo0,min={v:saldo0,d:h},neg=null;
+ for(let i=0;i<=fluxoDias;i++){const d=somaDias(h,i),e=ev[d]||{e:0,s:0,it:[]};sd+=e.e-e.s;dias.push({d,e:e.e,s:e.s,sd,it:e.it});if(sd<min.v)min={v:sd,d};if(sd<0&&!neg)neg=d}
+ const E=dias.reduce((a,x)=>a+x.e,0),Sx=dias.reduce((a,x)=>a+x.s,0);
+ // gráfico (SVG) do saldo dia a dia
+ const W=900,H=200,lo=Math.min(0,...dias.map(x=>x.sd)),hi=Math.max(1,...dias.map(x=>x.sd)),X=i=>i/fluxoDias*W,Y=v=>H-(v-lo)/(hi-lo||1)*H;
+ const path=dias.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(x.sd).toFixed(1)).join(' ');
+ const zero=lo<0?`<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#ef4444" stroke-dasharray="4 4"/>`:'';
+ const svg=`<svg viewBox="0 -10 ${W} ${H+30}" style="width:100%;height:auto" role="img" aria-label="Saldo projetado nos próximos ${fluxoDias} dias">${zero}<path d="${path}" fill="none" stroke="var(--fill,#f97316)" stroke-width="2.5"/>${[0,.25,.5,.75,1].map(t=>{const i=Math.round(t*fluxoDias);return `<text x="${X(i)}" y="${H+22}" font-size="12" fill="currentColor" text-anchor="${t===0?'start':t===1?'end':'middle'}" opacity=".6">${dBR(dias[i].d).slice(0,5)}</text>`}).join('')}</svg>`;
+ // semanas
+ const sem=[];for(let i=0;i<dias.length;i+=7){const g=dias.slice(i,i+7);sem.push({ini:g[0].d,fim:g[g.length-1].d,e:g.reduce((a,x)=>a+x.e,0),s:g.reduce((a,x)=>a+x.s,0),sd:g[g.length-1].sd})}
+ return `<div style="display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap">${[30,60,90,180].map(n=>`<button class="sm" aria-pressed="${fluxoDias===n}" onclick="fluxoDias=${n};render()"${fluxoDias===n?' style="background:var(--fill,#f97316);color:#0e0e0f"':''}>${n} dias</button>`).join('')}</div>
+ ${neg?`<div class="alert err"><b>O caixa fica negativo em ${dBR(neg)}.</b> Menor saldo: ${brl(min.v)} em ${dBR(min.d)}. Antecipe recebimentos, negocie prazos ou adie compras.</div>`:min.v<saldo0*0.2&&saldo0>0?`<div class="alert">Atenção: o saldo chega a ${brl(min.v)} em ${dBR(min.d)}.</div>`:''}
+ ${!contas.length?'<div class="alert">Cadastre as contas em "Contas e caixa" com o saldo de hoje: o fluxo parte desse saldo.</div>':''}
+ <div class="fin-g">
+ <div class="fin-c"><small>Saldo hoje (todas as contas)</small><div class="v">${brl(saldo0)}</div></div>
+ <div class="fin-c"><small>Vai entrar em ${fluxoDias} dias</small><div class="v" style="color:var(--ok,#22c55e)">${brl(E)}</div><small>parcelas a receber (cartão já sem a taxa)</small></div>
+ <div class="fin-c"><small>Vai sair em ${fluxoDias} dias</small><div class="v" style="color:#ef4444">${brl(Sx)}</div><small>contas a pagar${pagAtr.length?`, com ${pagAtr.length} atrasada(s) contadas hoje`:''}</small></div>
+ <div class="fin-c"><small>Saldo previsto em ${dBR(fim)}</small><div class="v" style="color:${sd<0?'#ef4444':'inherit'}">${brl(sd)}</div><small>menor saldo: ${brl(min.v)} em ${dBR(min.d)}</small></div></div>
+ <div class="fin-c" style="margin:0 0 16px"><small>Saldo projetado, dia a dia</small>${svg}</div>
+ ${recAtr.length?`<div class="alert">Fora da conta: <b>${brl(recAtr.reduce((a,x)=>a+(+x.valor||0),0))}</b> em ${recAtr.length} recebimento(s) atrasado(s). Se entrarem, o saldo melhora.</div>`:''}
+ <div class="tw"><table><tr><th>Semana</th><th class="n">Entra</th><th class="n">Sai</th><th class="n">Saldo no fim</th></tr>${sem.map(w=>`<tr><td>${dBR(w.ini).slice(0,5)} a ${dBR(w.fim).slice(0,5)}</td><td class="n" style="color:var(--ok,#22c55e)">${w.e?brl(w.e):''}</td><td class="n" style="color:#ef4444">${w.s?brl(w.s):''}</td><td class="n"><b style="color:${w.sd<0?'#ef4444':'inherit'}">${brl(w.sd)}</b></td></tr>`).join('')}</table></div>`}
+// ===== RESULTADO DO MÊS: caixa (o que entrou e saiu) e margem das vendas (pedidos × custo da ficha) =====
+function finResultado(ed){
+ const k=resMes,[a,m]=k.split('-').map(Number),M=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+ const vai=d=>{const t=new Date(a,m-1+d,1);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`};
+ const cat=id=>finDe('categoria').find(c=>c.id===id);
+ const rec=recDe().filter(x=>x.status==='pago'&&(x.pagoEm||'').startsWith(k)),pag=pagDe().filter(x=>x.status==='pago'&&(x.pagoEm||'').startsWith(k));
+ const ent=rec.reduce((t,x)=>t+(+x.recebido||0),0),entVendas=rec.filter(x=>x.pedidoId||!cat(x.catId)||/venda/i.test(cat(x.catId)?.grupo||cat(x.catId)?.nome||'')).reduce((t,x)=>t+(+x.recebido||0),0);
+ const grp={};let retir=0,invest=0;for(const x of pag){const c=cat(x.catId),g=c?.grupo||'Sem categoria',v=+x.pago||0;if(/retirada/i.test(g))retir+=v;else if(/investimento/i.test(g))invest+=v;else (grp[g]=grp[g]||{v:0,it:{}}).v+=v,grp[g].it[c?.nome||'—']=(grp[g].it[c?.nome||'—']||0)+v}
+ const desp=Object.values(grp).reduce((t,g)=>t+g.v,0),res=ent-desp,sobra=res-invest-retir;
+ const L=(t,v,o={})=>`<tr${o.b?' style="font-weight:800"':''}><td style="padding-left:${o.ind?24:8}px">${t}</td><td class="n"${o.cor?` style="color:${o.cor}"`:''}>${o.neg&&v?'− ':''}${brl(v)}</td><td class="n mut">${ent&&!o.semPct?nf(v/ent*100,1)+'%':''}</td></tr>`;
+ // vendas do mês (pedidos faturados/enviados/entregues pela data) e margem estimada pelo custo da ficha
+ const peds=S.pedidos.filter(o=>FIN_FATURADO.includes(o.status)&&String(o.data||'').startsWith(k));
+ const porProd={},porRep={},porLoja={};let fat=0,cus=0,com=0;
+ for(const o of peds){const rp=rep(o.repId),fo=pedTotal(o),sub=pedSub(o)||1;let co=0;
+  for(const i of o.itens||[]){const pr=S.produtos.find(p=>p.id===i.prodId),q=+i.qtd||0,vl=q*(+i.preco||0)*(fo/sub),cu=pr?custoP(pr,i.tam)*q:0;co+=cu;const kk=pr?(pr.ref+' · '+pr.nome):(i.desc||'—');(porProd[kk]=porProd[kk]||{v:0,c:0,q:0});porProd[kk].v+=vl;porProd[kk].c+=cu;porProd[kk].q+=q}
+  const cm=fo*(+rp?.com||0)/100;fat+=fo;cus+=co;com+=cm;
+  const kr=rp?.nome||'Sem representante';(porRep[kr]=porRep[kr]||{v:0,c:0,n:0});porRep[kr].v+=fo;porRep[kr].c+=co+cm;porRep[kr].n++;
+  const kl=o.cliente||'—';(porLoja[kl]=porLoja[kl]||{v:0,c:0,n:0});porLoja[kl].v+=fo;porLoja[kl].c+=co+cm;porLoja[kl].n++}
+ const tab=(tit,obj,col)=>{const l=Object.entries(obj).sort((x,y)=>(y[1].v-y[1].c)-(x[1].v-x[1].c));return l.length?`<div class="fin-c"><b>${tit}</b><div class="tw" style="margin-top:8px"><table><tr><th>${col}</th><th class="n">Vendido</th><th class="n">Custo</th><th class="n">Margem</th></tr>${l.map(([n,x])=>`<tr><td>${esc(n)}${x.q?`<small>${x.q} pç</small>`:x.n?`<small>${x.n} pedido(s)</small>`:''}</td><td class="n">${brl(x.v)}</td><td class="n">${brl(x.c)}</td><td class="n" style="color:${x.v-x.c<0?'#ef4444':'var(--ok,#22c55e)'}"><b>${brl(x.v-x.c)}</b><small>${x.v?nf((x.v-x.c)/x.v*100,0)+'%':''}</small></td></tr>`).join('')}</table></div></div>`:''};
+ return `<div class="fin-c" style="margin:0 0 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span style="display:flex;gap:6px;align-items:center"><button class="sm" onclick="resMes='${vai(-1)}';render()" aria-label="Mês anterior">‹</button><input type="month" value="${k}" onchange="resMes=this.value;render()" aria-label="Escolher mês" style="width:auto"><button class="sm" onclick="resMes='${vai(1)}';render()" aria-label="Próximo mês">›</button></span><b>${M[m-1][0].toUpperCase()+M[m-1].slice(1)} de ${a}</b></div>
+ <div class="fin-g">
+ <div class="fin-c"><small>Entrou no caixa</small><div class="v" style="color:var(--ok,#22c55e)">${brl(ent)}</div></div>
+ <div class="fin-c"><small>Despesas pagas</small><div class="v" style="color:#ef4444">${brl(desp)}</div><small>sem investimentos e retiradas</small></div>
+ <div class="fin-c" style="border-color:${res<0?'#ef4444':'var(--ok,#22c55e)'}"><small>Lucro de caixa do mês</small><div class="v" style="color:${res<0?'#ef4444':'var(--ok,#22c55e)'}">${brl(res)}</div><small>${ent?nf(res/ent*100,1)+'% do que entrou':''}</small></div>
+ <div class="fin-c"><small>Vendido no mês (pedidos)</small><div class="v">${brl(fat)}</div><small>margem estimada ${brl(fat-cus-com)}${fat?' ('+nf((fat-cus-com)/fat*100,0)+'%)':''}</small></div></div>
+ <div class="fin-g" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+ <div class="fin-c"><b>Demonstrativo de caixa (DRE simplificada)</b><div class="tw" style="margin-top:8px"><table style="min-width:0"><tr><th></th><th class="n">R$</th><th class="n">%</th></tr>
+ ${L('Entradas',ent,{b:1,cor:'var(--ok,#22c55e)'})}${L('Vendas recebidas',entVendas,{ind:1})}${ent-entVendas>.004?L('Outras entradas',ent-entVendas,{ind:1}):''}
+ ${Object.entries(grp).sort((x,y)=>y[1].v-x[1].v).map(([g,x])=>L('(−) '+esc(g),x.v,{b:1,neg:1})+Object.entries(x.it).sort((p,q)=>q[1]-p[1]).map(([n,v])=>L(esc(n),v,{ind:1,neg:1})).join('')).join('')}
+ ${L('= Lucro de caixa',res,{b:1,cor:res<0?'#ef4444':'var(--ok,#22c55e)'})}
+ ${invest?L('(−) Investimentos (máquinas, equipamentos)',invest,{neg:1}):''}${retir?L('(−) Retiradas do dono',retir,{neg:1}):''}
+ ${invest||retir?L('= Sobra no caixa',sobra,{b:1,cor:sobra<0?'#ef4444':'inherit'}):''}</table></div>
+ <small style="margin-top:8px">Regime de caixa: conta o que foi recebido e pago no mês. Retiradas do dono e investimentos ficam abaixo do lucro: não são despesa da operação.</small></div>
+ <div class="fin-c"><b>Margem das vendas do mês</b><div class="tw" style="margin-top:8px"><table style="min-width:0"><tr><th></th><th class="n">R$</th></tr>
+ <tr><td style="white-space:normal">Vendido (pedidos faturados, enviados e entregues)</td><td class="n">${brl(fat)}</td></tr><tr><td style="padding-left:24px">(−) Custo das peças (ficha técnica)</td><td class="n">− ${brl(cus)}</td></tr><tr><td style="padding-left:24px">(−) Comissões</td><td class="n">− ${brl(com)}</td></tr>
+ <tr style="font-weight:800"><td>= Margem de contribuição</td><td class="n" style="color:${fat-cus-com<0?'#ef4444':'var(--ok,#22c55e)'}">${brl(fat-cus-com)}</td></tr></table></div>
+ <small style="margin-top:8px">Estimativa pelo custo cadastrado em cada produto (matéria-prima, mão de obra e fixo da ficha). Produto sem ficha entra com custo zero.</small></div></div>
+ <div class="fin-g" style="grid-template-columns:repeat(auto-fit,minmax(520px,1fr));margin-top:16px">${tab('Lucro por produto',porProd,'Produto')}${tab('Lucro por representante',porRep,'Representante')}${tab('Lucro por loja',porLoja,'Loja')}</div>
+ ${!peds.length&&!rec.length&&!pag.length?'<p class="mut">Nada neste mês ainda.</p>':''}`}
+// ===== EXTRATO DO BANCO (OFX, o Sicredi exporta): confere com as contas abertas e dá baixa =====
+function ofxLer(txt){const t=[],re=/<STMTTRN>([\s\S]*?)(?:<\/STMTTRN>|(?=<STMTTRN>)|(?=<\/BANKTRANLIST>))/gi;let m;
+ const tag=(b,k)=>{const x=new RegExp('<'+k+'>([^<\\r\\n]*)','i').exec(b);return x?x[1].trim():''},dt=v=>v?`${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}`:'';
+ while((m=re.exec(txt)))t.push({fitid:tag(m[1],'FITID'),data:dt(tag(m[1],'DTPOSTED')),valor:+tag(m[1],'TRNAMT').replace(',','.'),desc:[tag(m[1],'NAME'),tag(m[1],'MEMO')].filter(Boolean).join(' · '),tipo:tag(m[1],'TRNTYPE')});
+ const bal=/<LEDGERBAL>[\s\S]*?<BALAMT>([^<\r\n]*)[\s\S]*?<DTASOF>([^<\r\n]*)/i.exec(txt);
+ return {trans:t.filter(x=>x.data&&x.valor),saldo:bal?+bal[1].replace(',','.'):null,saldoEm:bal?dt(bal[2]):'',banco:tag(txt,'ORG')||tag(txt,'BANKID')}}
+async function lerOfx(inp){const fl=inp.files?.[0];inp.value='';if(!fl)return;let txt=await fl.text();
+ if(/charset:1252|ENCODING:USASCII/i.test(txt.slice(0,400)))txt=new TextDecoder('windows-1252').decode(await fl.arrayBuffer());
+ const o=ofxLer(txt);if(!o.trans.length){aviso('Não encontrei lançamentos neste arquivo. Exporte o extrato em formato OFX no internet banking do Sicredi.');return}
+ window._ofx=o;ofxConferir()}
+function ofxConferir(){const o=window._ofx,contas=finDe('conta').filter(c=>c.ativa!==false),ja=new Set([...finDe('receber'),...finDe('pagar')].map(x=>x.ofx).filter(Boolean));
+ const usados=new Set(),dif=(a,b)=>Math.abs((new Date(a)-new Date(b))/864e5);
+ const sug=t=>{if(t.valor>0){const c=recDe().filter(x=>x.status==='aberto'&&!usados.has(x.id)&&Math.abs((+x.valor||0)-t.valor)<.011&&dif(x.venc,t.data)<=15).sort((a,b)=>dif(a.venc,t.data)-dif(b.venc,t.data))[0];return c&&(usados.add(c.id),{tipo:'receber',x:c})}
+  const c=pagDe().filter(x=>x.status==='aberto'&&!usados.has(x.id)&&Math.abs((+x.valor||0)+t.valor)<.011&&dif(x.venc,t.data)<=15).sort((a,b)=>dif(a.venc,t.data)-dif(b.venc,t.data))[0];return c&&(usados.add(c.id),{tipo:'pagar',x:c})};
+ const linhas=o.trans.map((t,k)=>({t,k,ja:ja.has(t.fitid),s:ja.has(t.fitid)?null:sug(t)}));window._ofxL=linhas;
+ const catsR=finDe('categoria').filter(c=>c.natureza==='receita'),catsD=finDe('categoria').filter(c=>c.natureza==='despesa');
+ const nOk=linhas.filter(l=>l.s).length,nNovo=linhas.filter(l=>!l.s&&!l.ja).length;
+ modal('Extrato do banco — conferir e lançar',`<div class="g2"><label>Conta deste extrato<select name="contaId" required><option value="">— escolha —</option>${contas.map(c=>`<option value="${c.id}"${contas.length===1||/sicredi/i.test(c.nome+c.banco)?' selected':''}>${esc(c.nome)}</option>`).join('')}</select></label>
+ <div><small style="display:block">${o.trans.length} lançamento(s) · ${nOk} encontrado(s) nas contas · ${nNovo} novo(s)</small>${o.saldo!=null?`<small style="display:block">Saldo no banco em ${dBR(o.saldoEm)}: <b>${brl(o.saldo)}</b></small>`:''}</div></div>
+ <div class="tw" style="max-height:52vh;overflow:auto"><table style="min-width:0"><tr><th>Data</th><th>Histórico</th><th class="n">Valor</th><th>O que fazer</th></tr>
+ ${linhas.map(({t,k,ja,s})=>`<tr${ja?' style="opacity:.5"':''}><td>${dBR(t.data)}</td><td>${esc(t.desc||t.tipo)}</td><td class="n" style="color:${t.valor<0?'#ef4444':'var(--ok,#22c55e)'}">${brl(t.valor)}</td><td>${ja?'<small>já importado</small>':s?`<label style="margin:0;display:inline-flex;gap:6px;align-items:center;white-space:nowrap;font-size:14px"><input type="checkbox" name="ok${k}" checked style="width:auto"> Dar baixa <small>(venc. ${dBR(s.x.venc).slice(0,5)})</small></label>`:`<select name="cat${k}" style="width:auto;max-width:190px"><option value="">ignorar</option>${(t.valor>0?catsR:catsD).map(c=>`<option value="${c.id}">lançar como: ${esc(c.nome)}</option>`).join('')}</select>`}</td></tr>`).join('')}</table></div>
+ <small>Lançamentos com valor igual e data próxima de uma conta em aberto já vêm marcados para baixar. Os demais: escolha a categoria para lançar (já como pago/recebido) ou deixe "ignorar".</small>`,
+ async f=>{const c=f.contaId;let n=0;
+  for(const l of window._ofxL){if(l.ja)continue;const t=l.t;
+   if(l.s&&f['ok'+l.k]){const x=l.s.x,d={...x,status:'pago',pagoEm:t.data,contaId:c,ofx:t.fitid};if(l.s.tipo==='receber')d.recebido=t.valor;else d.pago=-t.valor;delete d.id;await db.doc('fin/'+x.id).set(d);n++}
+   else if(!l.s&&f['cat'+l.k]){const base={status:'pago',pagoEm:t.data,venc:t.data,contaId:c,catId:f['cat'+l.k],ofx:t.fitid,obs:t.desc,parcela:1,parcelas:1,criadoEm:new Date().toISOString()};
+    await db.collection('fin').add(t.valor>0?{...base,tipo:'receber',cliente:t.desc||'Extrato',valor:t.valor,recebido:t.valor,forma:'transferencia'}:{...base,tipo:'pagar',fornecedor:t.desc||'Extrato',valor:-t.valor,pago:-t.valor,forma:'debito_auto'});n++}}
+  setTimeout(()=>aviso(n+' lançamento(s) do extrato aplicados.'),300)})}
 function finMei(ed){
  const c=finCfg(),ano=new Date().getFullYear(),r=meiResumo(ano),pct=r.lim?r.fat/r.lim*100:0,pctC=r.lim?(r.fat+r.cart)/r.lim*100:0;
  const mesAt=new Date().getMonth()+1,media=r.fat/mesAt,proj=media*12,teto=r.lim*1.2;
@@ -1779,7 +1878,7 @@ function empLogo(inp){const fl=inp.files?.[0];if(!fl)return;const im=new Image()
 function finContas(ed){
  const l=finDe('conta').sort((a,b)=>(b.ativa!==false)-(a.ativa!==false)||(a.nome||'').localeCompare(b.nome||''));
  const tot=l.filter(x=>x.ativa!==false).reduce((a,x)=>a+contaSaldo(x),0);
- return `<div class="bar end">${ed?'<button class="pri" onclick="fConta()">+ Nova conta</button>':''}</div>
+ return `<div class="bar end" style="display:flex;gap:8px">${ed?'<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;border:1px solid var(--fill,#f97316);border-radius:10px;padding:8px 14px;color:var(--fill,#f97316)"><span class="material-icons" aria-hidden="true">upload_file</span>Importar extrato (OFX)<input type="file" accept=".ofx,.OFX,application/x-ofx" hidden onchange="lerOfx(this)"></label><button class="pri" onclick="fConta()">+ Nova conta</button>':''}</div>
  <div class="tw"><table><tr><th>Conta</th><th>Tipo</th><th>Banco / agência / conta</th><th class="n">Saldo inicial</th><th>Em</th><th class="n">Saldo atual</th><th></th></tr>
  ${l.map(x=>`<tr${x.ativa===false?' style="opacity:.55"':''}><td>${esc(x.nome)}${x.ativa===false?' <small>(desativada)</small>':''}</td><td>${FIN_TIPOCONTA[x.tipoConta]||'—'}</td><td>${esc([x.banco,x.agencia&&'ag. '+x.agencia,x.numero&&'c/c '+x.numero].filter(Boolean).join(' · ')||'—')}</td><td class="n">${brl(x.saldoInicial)}</td><td>${x.dataSaldo?esc(x.dataSaldo.split('-').reverse().join('/')):'—'}</td><td class="n"><b>${brl(contaSaldo(x))}</b></td><td>${ed?`<button class="sm" onclick="fConta('${x.id}')">Editar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Cadastre as contas da empresa: banco, conta Pix, caixa em dinheiro e maquininha.</td></tr>'}
  ${l.length?`<tr><td colspan="5"><b>Saldo atual das contas ativas</b></td><td class="n"><b>${brl(tot)}</b></td><td></td></tr>`:''}</table></div>
