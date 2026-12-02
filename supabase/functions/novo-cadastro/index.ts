@@ -113,5 +113,29 @@ ${linhas.map(([k, v]) => `<tr><td style="color:#666;padding:4px 14px 4px 0">${h(
       avisado = true
     }
   } catch (_e) { /* segue: o cadastro já foi gravado */ }
-  return json({ ok: true, username, avisado })
+
+  // lojista novo: avisa também o representante escolhido (e-mail do cadastro do representante ou da aba Representantes)
+  let repAvisado = false
+  try {
+    if (p.tipo === 'lojista' && p.rep_id && gmailUser && gmailPass) {
+      const rid = String(p.rep_id)
+      const { data: r } = await admin.from('docs').select('data').eq('col', 'reps').eq('id', rid).maybeSingle()
+      const { data: cr } = await admin.from('docs').select('data').eq('col', 'cadastros').eq('data->>tipoCadastro', 'representante').eq('data->>rep_id', rid)
+      const emails = [...new Set([r?.data?.email, ...(cr || []).map((c) => c.data?.email)].map((e) => String(e || '').trim().toLowerCase()).filter((e) => emailOk(e) && !e.endsWith('@fabrica.interno')))]
+      if (emails.length) {
+        const cid = [p.municipio, p.uf].filter(Boolean).join(' / ')
+        await transp().sendMail({
+          from: `"OUTLINE Confecção" <${gmailUser}>`,
+          to: emails.join(','),
+          subject: `Nova loja escolheu você como representante: ${p.store_name}`,
+          text: `Olá, ${r?.data?.nome || ''}.\n\nA loja ${p.store_name}${cid ? ` (${cid})` : ''} se cadastrou no OUTLINE e escolheu você como representante.\nContato: ${[p.telefone, p.email].filter(Boolean).join(' · ')}\n\nO acesso dela será liberado pela fábrica.`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#0e0e0f"><p style="font-weight:800;letter-spacing:.04em;font-size:18px;margin:0 0 16px">OUTLINE</p>
+<p>Olá, ${h(r?.data?.nome || '')}.</p><p>A loja <b>${h(p.store_name)}</b>${cid ? ` (${h(cid)})` : ''} se cadastrou no OUTLINE e <b>escolheu você como representante</b>.</p>
+<p style="font-size:14px">Contato: ${h([p.telefone, p.email].filter(Boolean).join(' · '))}</p><p style="color:#666;font-size:13px">O acesso dela será liberado pela fábrica.</p></div>`,
+        })
+        repAvisado = true
+      }
+    }
+  } catch (_e) { /* segue */ }
+  return json({ ok: true, username, avisado, repAvisado })
 })
