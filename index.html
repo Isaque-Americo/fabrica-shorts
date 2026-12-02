@@ -1421,7 +1421,7 @@ async function delPago(id,pid){if(!confirm('Desfazer este pagamento? Ele volta a
 const d={...atual};delete d.id;d.pagos=(atual.pagos||[]).filter(p=>p.id!==pid);try{await db.doc('reps/'+id).set(d);dlg.close();aviso('Pagamento desfeito.')}catch(e){aviso(e.message)}}
 
 // ===== FINANCEIRO (etapa 1: limite do MEI, contas bancárias e categorias). Tudo na coleção 'fin', separado por data.tipo =====
-let finAba='receber',recFiltro='abertos',recBusca='',pagFiltro='abertos',pagBusca='',pagAno=new Date().getFullYear(),pagMes='',pagIni='',pagFim='';
+let finAba='receber',recFiltro='abertos',recBusca='',pagFiltro='todos',pagBusca='',pagAno=new Date().getFullYear(),pagMes=new Date().toLocaleDateString('sv').slice(0,7),pagIni='',pagFim='';
 const finDe=t=>(S.fin||[]).filter(x=>x.tipo===t);
 const finCfg=()=>(S.fin||[]).find(x=>x.id==='mei')||{};
 const FIN_TIPOCONTA={corrente:'Conta corrente',poupanca:'Poupança',caixa:'Caixa (dinheiro)',pagamento:'Conta de pagamento / Pix',cartao:'Maquininha de cartão'};
@@ -1568,7 +1568,7 @@ function finPagar(ed){
  const h=hojeISO(),l=pagDe(),ab=l.filter(x=>x.status==='aberto'),mes=h.slice(0,7),soma=a=>a.reduce((t,x)=>t+(+x.valor||0),0);
  const atr=ab.filter(pagAtraso),hoje=ab.filter(x=>x.venc===h),sem=ab.filter(x=>x.venc>h&&x.venc<=somaDias(h,7)),doMes=ab.filter(x=>(x.venc||'').startsWith(mes));
  const pagoMes=l.filter(x=>x.status==='pago'&&(x.pagoEm||'').startsWith(mes)).reduce((t,x)=>t+(+x.pago||0),0);
- const card=(t,v,sub,cor,f)=>`<button class="fin-c" style="text-align:left;cursor:pointer;font:inherit;color:inherit${pagFiltro===f?';outline:2px solid var(--fill,#f97316)':''}" onclick="pagFiltro='${f}';render()"><small>${t}</small><div class="v"${cor?` style="color:${cor}"`:''}>${brl(v)}</div><small>${sub}</small></button>`;
+ const card=(t,v,sub,cor,f)=>`<button class="fin-c" style="text-align:left;cursor:pointer;font:inherit;color:inherit${pagFiltro===f?';outline:2px solid var(--fill,#f97316)':''}" onclick="pagFiltro='${f}';pagMes='';pagIni='';pagFim='';render()"><small>${t}</small><div class="v"${cor?` style="color:${cor}"`:''}>${brl(v)}</div><small>${sub}</small></button>`;
  const q=pagBusca.trim().toLowerCase();
  let lista=pagFiltro==='atrasados'?atr:pagFiltro==='hoje'?hoje:pagFiltro==='semana'?sem:pagFiltro==='mes'?doMes:pagFiltro==='pagos'?l.filter(x=>x.status==='pago'):pagFiltro==='todos'?l:ab;
  if(q)lista=lista.filter(x=>[x.fornecedor,x.desc,catNome(x.catId),x.doc].join(' ').toLowerCase().includes(q));
@@ -1591,19 +1591,20 @@ function finPagar(ed){
  <div class="tw"><table><tr><th>Vencimento</th><th>Fornecedor</th><th>Categoria</th><th>Forma</th><th class="n">Valor</th><th>Situação</th><th></th></tr>${linhas||`<tr><td colspan="7" class="empty">${l.length?'Nada neste filtro.':'Nenhuma conta a pagar ainda. Lance tecido, aviamentos, facção, aluguel, energia…'}</td></tr>`}</table></div>
  ${Object.keys(grp).length?`<div class="fin-c" style="margin-top:16px"><b>Pago no mês por grupo</b>${Object.entries(grp).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#333)"><span>${esc(g)}</span><b>${brl(v)}</b></div>`).join('')}<small style="margin-top:6px">"Retiradas do dono" aparece separado: não é despesa da empresa.</small></div>`:''}`}
 
-// programação do ano: todas as contas (inclusive parcelas e recorrentes) somadas mês a mês, com o que entra no mesmo mês
+// resumo de um mês escolhido (com parcelas, contas mensais e DAS daquele mês) e o que entra no mesmo mês
 function pagProgramacao(l){
- const ano=pagAno,M=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],h=hojeISO();
- const rec=recDe(),linhas=M.map((nm,i)=>{const k=`${ano}-${String(i+1).padStart(2,'0')}`,ps=l.filter(x=>(x.venc||'').startsWith(k)),rs=rec.filter(x=>(x.venc||'').startsWith(k));
-  const tot=ps.reduce((a,x)=>a+(x.status==='pago'?+x.pago||0:+x.valor||0),0),pago=ps.filter(x=>x.status==='pago').reduce((a,x)=>a+(+x.pago||0),0),aberto=ps.filter(x=>x.status==='aberto').reduce((a,x)=>a+(+x.valor||0),0),atr=ps.filter(pagAtraso).length;
-  const entra=rs.reduce((a,x)=>a+(+x.valor||0),0);return {k,nm,n:ps.length,tot,pago,aberto,atr,entra,parc:ps.filter(x=>x.parcelas>1).length,recor:ps.filter(x=>x.recorrente||x.das).length}});
- const T=f=>linhas.reduce((a,x)=>a+x[f],0),mx=Math.max(1,...linhas.map(x=>Math.max(x.tot,x.entra)));
- return `<div class="fin-c" style="margin:0 0 16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Programação de ${ano}</b><span style="display:flex;gap:6px"><button class="sm" onclick="pagAno--;render()" aria-label="Ano anterior">‹ ${ano-1}</button><button class="sm" onclick="pagAno++;render()" aria-label="Próximo ano">${ano+1} ›</button></span></div>
- <small>Todas as contas a pagar do ano, com parcelas e contas mensais, e o que está previsto para entrar. Clique no mês para ver as contas dele.</small>
- <div class="tw" style="margin-top:10px"><table><tr><th>Mês</th><th class="n">Contas</th><th class="n">Já pago</th><th class="n">Falta pagar</th><th class="n">Total do mês</th><th class="n">A receber</th><th class="n">Sobra / falta</th><th style="min-width:120px"></th></tr>
- ${linhas.map(x=>{const dif=x.entra-x.tot,at=x.k===h.slice(0,7);return `<tr style="cursor:pointer${at?';background:rgba(249,115,22,.10)':''}${pagMes===x.k?';outline:2px solid var(--fill,#f97316)':''}" onclick="pagMes='${x.k}';pagIni='';pagFim='';pagFiltro='todos';render()"><td><b>${x.nm}</b>${at?' <small style="display:inline">(atual)</small>':''}${x.atr?` <span class="pill" style="background:#ef4444;color:#fff">${x.atr} atrasada(s)</span>`:''}<small>${[x.parc&&x.parc+' parcela(s)',x.recor&&x.recor+' mensal(is)'].filter(Boolean).join(' · ')}</small></td><td class="n">${x.n||''}</td><td class="n">${x.pago?brl(x.pago):''}</td><td class="n">${x.aberto?brl(x.aberto):''}</td><td class="n"><b>${x.tot?brl(x.tot):'—'}</b></td><td class="n" style="color:var(--ok,#22c55e)">${x.entra?brl(x.entra):''}</td><td class="n" style="color:${dif<0?'#ef4444':'var(--ok,#22c55e)'}">${x.tot||x.entra?(dif<0?'− ':'+ ')+brl(Math.abs(dif)):''}</td>
- <td><div style="display:grid;gap:2px"><i style="display:block;height:6px;border-radius:3px;background:#ef4444;width:${x.tot/mx*100}%"></i><i style="display:block;height:6px;border-radius:3px;background:var(--ok,#22c55e);width:${x.entra/mx*100}%"></i></div></td></tr>`}).join('')}
- <tr><td><b>Ano</b></td><td class="n"><b>${T('n')}</b></td><td class="n"><b>${brl(T('pago'))}</b></td><td class="n"><b>${brl(T('aberto'))}</b></td><td class="n"><b>${brl(T('tot'))}</b></td><td class="n"><b>${brl(T('entra'))}</b></td><td class="n" style="color:${T('entra')-T('tot')<0?'#ef4444':'var(--ok,#22c55e)'}"><b>${(T('entra')-T('tot')<0?'− ':'+ ')+brl(Math.abs(T('entra')-T('tot')))}</b></td><td><small style="display:inline">vermelho: sai · verde: entra</small></td></tr></table></div></div>`}
+ const k=pagMes||hojeISO().slice(0,7),[a,m]=k.split('-').map(Number),M=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+ const vai=d=>{const t=new Date(a,m-1+d,1);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`};
+ const ps=l.filter(x=>(x.venc||'').startsWith(k)),rs=recDe().filter(x=>(x.venc||'').startsWith(k));
+ const pago=ps.filter(x=>x.status==='pago').reduce((t,x)=>t+(+x.pago||0),0),aberto=ps.filter(x=>x.status==='aberto').reduce((t,x)=>t+(+x.valor||0),0),tot=pago+aberto,entra=rs.reduce((t,x)=>t+(+x.valor||0),0),dif=entra-tot;
+ const it=(t,v,cor)=>`<div><small>${t}</small><div style="font-size:18px;font-weight:800${cor?';color:'+cor:''}">${v}</div></div>`;
+ return `<div class="fin-c" style="margin:0 0 16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+ <span style="display:flex;gap:6px;align-items:center"><button class="sm" onclick="pagMes='${vai(-1)}';pagIni='';pagFim='';pagFiltro='todos';render()" aria-label="Mês anterior">‹</button>
+ <input type="month" value="${k}" onchange="pagMes=this.value;pagIni='';pagFim='';pagFiltro='todos';render()" aria-label="Escolher mês" style="width:auto">
+ <button class="sm" onclick="pagMes='${vai(1)}';pagIni='';pagFim='';pagFiltro='todos';render()" aria-label="Próximo mês">›</button></span>
+ <b>${M[m-1][0].toUpperCase()+M[m-1].slice(1)} de ${a}</b></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:12px">${it('Contas',ps.length)}${it('Já pago',brl(pago),'var(--ok,#22c55e)')}${it('Falta pagar',brl(aberto),aberto?'#ef4444':'')}${it('Total do mês',brl(tot))}${it('A receber',brl(entra),'var(--ok,#22c55e)')}${it(dif<0?'Falta no mês':'Sobra no mês',brl(Math.abs(dif)),dif<0?'#ef4444':'var(--ok,#22c55e)')}</div>
+ <small style="margin-top:8px">Inclui as parcelas e as contas mensais que vencem no mês. A lista abaixo mostra as contas do mês escolhido.</small></div>`}
 function fPag(id){const x=id?finDe('pagar').find(k=>k.id===id)||{}:{forma:'boleto',venc:hojeISO()};
  const cats=finDe('categoria').filter(k=>k.natureza==='despesa'),contas=finDe('conta').filter(k=>k.ativa!==false);
  const forn=[...new Set(finDe('pagar').map(k=>k.fornecedor).filter(Boolean))];
