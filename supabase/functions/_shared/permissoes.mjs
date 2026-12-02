@@ -1,6 +1,6 @@
 // Validação e fechamento de dependências de `permissoes` (lógica pura, usada pela gerenciar-administradores).
 // DEPS e fechar são cópia de acesso.js: manter as duas tabelas idênticas (conferido por .claude/scripts/selfcheck-edge-acesso.js).
-export const AREAS = ['painel', 'produtos', 'materia', 'pedidos', 'fabricar', 'moldes', 'reps', 'cadastros', 'estoque', 'config']
+export const AREAS = ['painel', 'produtos', 'materia', 'pedidos', 'fabricar', 'moldes', 'reps', 'cadastros', 'estoque', 'financeiro', 'config']
 const SO_VER = ['fabricar']
 
 // "área:nível" exigido => lista de "área:nível" que passam a ser exigidas
@@ -9,6 +9,7 @@ export const DEPS = {
   'produtos:mexer': ['moldes:mexer'],
   'moldes:ver': ['produtos:ver', 'materia:ver'],
   'pedidos:ver': ['produtos:ver', 'cadastros:ver', 'reps:ver'],
+  'financeiro:ver': ['pedidos:ver'],
   'painel:ver': ['pedidos:ver', 'produtos:ver'],
   'fabricar:ver': ['pedidos:ver', 'produtos:ver'],
   'estoque:ver': ['produtos:ver'],
