@@ -131,7 +131,7 @@ dialog h3{margin:0 0 12px}
 .low{color:var(--bad);font-weight:600}.ok{color:var(--ok)}
 .empty{padding:24px;text-align:center;color:var(--mut)}
 .alert{background:var(--card);border:1px solid var(--warn);color:var(--warn);padding:12px;border-radius:10px;margin-bottom:12px}
-#toast{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--hd);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:99;max-width:90vw}
+#toast{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--card,#1c1c1e);color:var(--hd);border:1px solid var(--line,#333);border-left:4px solid var(--fill,#f97316);padding:12px 18px;border-radius:12px;z-index:99;max-width:min(560px,90vw);box-shadow:0 12px 32px rgba(0,0,0,.35);white-space:pre-line;line-height:1.45;font-size:15px}
 .imp{border:1px dashed var(--bd);border-radius:10px;padding:10px;margin-bottom:12px}.imp small{display:block;color:var(--mut);margin-top:6px}.imp .r{display:flex;gap:8px;align-items:center}
 table.keep td:first-child,table.keep th:first-child{position:sticky;left:0;background:var(--card)}
 @media (max-width:640px){
@@ -2375,7 +2375,7 @@ if(ownerId&&role!=='lojista'&&(!lojaVinculada||lojaVinculada.nome!==nomeCliente)
 await db.collection('pedidos').add({numero,cliente:nomeCliente,data:f.data,repId,repNome,itens,pag:f.pag,desc:descPag(f.pag,pedSub({itens})),...(f.prazo?{prazo:f.prazo}:{}),status:'Pendente'},ownerId);
 if(fl.length)setTimeout(()=>aviso('Pedido salvo. Sem estoque: '+txtFalta(fl)+'. Depois de aprovado, o pedido entra em A fabricar.'),200);
 // e-mail automático com o PDF para loja e representante (em segundo plano; falha não afeta o pedido salvo)
-setTimeout(()=>{const o=[...S.pedidos].reverse().find(x=>x.cliente===nomeCliente&&!x.emailEnviadoEm);if(o)enviarPedidoEmail(o,false).then(m=>{if(!fl.length)aviso('Pedido #'+o.numero+' salvo. '+m)}).catch(e=>console.warn('e-mail do pedido',e))},900);
+setTimeout(()=>{const o=[...S.pedidos].reverse().find(x=>x.cliente===nomeCliente&&!x.emailEnviadoEm);if(o)enviarPedidoEmail(o,false).then(m=>{if(!fl.length)aviso('✓ Pedido #'+o.numero+' salvo.\n'+m)}).catch(e=>console.warn('e-mail do pedido',e))},900);
 });
 modalResumo(pedResumo,'Resumo do pedido');$('#dlg .vit-wrap')?.classList.add('ped-wrap');
 }
@@ -2770,7 +2770,7 @@ const b=await pedidoPdf(o),b64=await new Promise((ok,er)=>{const fr=new FileRead
 const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error('Sessão expirada. Entre novamente.');
 const res=await fetch(SB_URL+'/functions/v1/enviar-pedido',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({pedidoId:o.id,pdf:b64,arquivo:pedArq(o),resumo:pedResumoTxt(o).replace(/\*/g,''),manual:!!manual})});
 const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'Não foi possível enviar o e-mail.');
-return j.para?.length?'E-mail com o PDF enviado para: '+j.para.join(', '):'Ninguém com e-mail cadastrado para receber este pedido.'}
+return j.para?.length?'✉ E-mail com o PDF enviado para:\n'+j.para.join('\n'):'Ninguém com e-mail cadastrado para receber este pedido.'}
 function verPed(id){
 const o=S.pedidos.find(x=>x.id===id);
 const d=$('#dlg');
