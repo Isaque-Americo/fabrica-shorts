@@ -947,7 +947,9 @@ modal('Quero me cadastrar',`<p>Preencha seus dados. O cadastro chega para a fáb
  <label>Nome completo<input name="nomeRep" maxlength="80" oninput="acSug(this.form)"></label>
  <div class="g2"><label>CPF<input name="cpf" inputmode="numeric" maxlength="14"></label><label>Região que atende<input name="regiao" maxlength="80"></label></div></section>
 <section class="vit-sec"><h4><span>3</span>Contato</h4>
- <div class="g2"><label>E-mail<input name="email" type="email" required maxlength="120" autocomplete="email"><small>Usado para recuperar a senha.</small></label><label>Celular / WhatsApp<input name="telefone" type="tel" maxlength="20"></label></div>
+ <label>E-mail<span class="pw"><input name="email" type="email" required maxlength="120" autocomplete="email"><button type="button" class="ghost sm" onclick="acCodigo(this)">Enviar código</button></span><small>Usado para recuperar a senha. Enviamos um código para confirmar que o e-mail é seu.</small></label>
+ <label>Código recebido no e-mail<input name="codigoEmail" required inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></label>
+ <label>Celular / WhatsApp<input name="telefone" type="tel" required maxlength="16"></label>
  <label class="ac-loja-c">Telefone 2 (opcional)<input name="telefone2" type="tel" maxlength="20"></label></section>
 <section class="vit-sec"><h4><span>4</span>Endereço</h4>
  <label>Logradouro (rua, avenida)<input name="logradouro" maxlength="120"></label>
@@ -957,7 +959,7 @@ modal('Quero me cadastrar',`<p>Preencha seus dados. O cadastro chega para a fáb
 <section class="vit-sec"><h4><span>5</span>Acesso</h4>
  <label>Usuário para entrar<input name="username" required maxlength="30" autocapitalize="none" spellcheck="false" oninput="this.dataset.mexeu=1;this.value=this.value.toLowerCase().replace(/[^a-z0-9.]/g,'')"><small>Letras minúsculas, números e ponto. Ex.: loja.sol</small></label></section>`,async f=>{
 const rep=f.tipo==='representante',T=s=>String(s||'').trim();
-const p={tipo:rep?'representante':'lojista',username:T(f.username),email:T(f.email),bairro:T(f.bairro),cep:T(f.cep),uf:T(f.uf)};
+const p={tipo:rep?'representante':'lojista',username:T(f.username),email:T(f.email),codigoEmail:T(f.codigoEmail),bairro:T(f.bairro),cep:T(f.cep),uf:T(f.uf)};
 if(rep)Object.assign(p,{nome:T(f.nomeRep),cpf:T(f.cpf),regiao:T(f.regiao),fone:T(f.telefone),endereco:[T(f.logradouro),T(f.numero),T(f.complemento)].filter(Boolean).join(', '),cidade:T(f.municipio)});
 else Object.assign(p,{store_name:T(f.store_name),cnpj:T(f.cnpj),razaoSocial:T(f.razaoSocial),rep_id:T(f.rep_id),telefone:T(f.telefone),telefone2:T(f.telefone2),logradouro:T(f.logradouro),numero:T(f.numero),complemento:T(f.complemento),municipio:T(f.municipio)});
 if(rep&&!p.nome)throw new Error('Informe seu nome.');
@@ -973,6 +975,14 @@ d.querySelectorAll('[name=tipo]').forEach(r=>r.addEventListener('change',troca))
 sb.rpc('representantes_publicos').then(({data,error})=>{const s=d.querySelector('[name=rep_id]');if(!s)return;
  s.innerHTML=error||!data?.length?'<option value="">Lista indisponível; tente mais tarde</option>':'<option value="">— escolha —</option>'+data.map(r=>`<option value="${esc(r.id)}">${esc(r.nome)}</option>`).join('')});
 }
+async function acCodigo(btn){const f=btn.form,em=String(f.elements.email.value||'').trim().toLowerCase();
+if(!f.elements.email.checkValidity()||!em){f.elements.email.reportValidity();return}
+btn.disabled=true;const t0=btn.textContent;btn.textContent='Enviando…';
+try{const res=await fetch(SB_URL+'/functions/v1/novo-cadastro',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:JSON.stringify({action:'codigo',email:em})});
+ const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'Não foi possível enviar o código.');
+ campoMsg(f.elements.codigoEmail,'Código enviado para '+em+'. Confira também o spam.','var(--ok,#1a7f37)');f.elements.codigoEmail.focus();
+ let s=60;btn.textContent='Reenviar em '+s+'s';const tm=setInterval(()=>{s--;if(s<=0){clearInterval(tm);btn.disabled=false;btn.textContent='Reenviar código'}else btn.textContent='Reenviar em '+s+'s'},1000)}
+catch(e){btn.disabled=false;btn.textContent=t0;campoMsg(f.elements.email,e.message,'var(--bad)')}}
 function acSug(f){const u=f.elements.username;if(!u||u.dataset.mexeu)return;const rep=f.querySelector('[name=tipo]:checked')?.value==='representante';u.value=sugUser(rep?f.elements.nomeRep.value:f.elements.store_name.value)}
 function recuperarSenha(){
 const typed=String($('#login-usuario-texto')?.value||$('#login-conta')?.value||'').trim();
@@ -2144,7 +2154,7 @@ modalResumo(fm=>{const v=Object.fromEntries(new FormData(fm)),nm=isRep?v.nome:v.
 const soDig=v=>String(v||'').replace(/\D/g,'');
 function cpfValido(v){const c=soDig(v);if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;
  const dv=n=>{let s=0;for(let i=0;i<n;i++)s+=+c[i]*(n+1-i);const r=s*10%11;return r===10?0:r};return dv(9)===+c[9]&&dv(10)===+c[10]}
-function campoMsg(i,txt,cor){let s=i.parentElement.querySelector('.auto-msg');if(!s){s=document.createElement('small');s.className='auto-msg';i.after(s)}s.textContent=txt;s.style.color=cor||'var(--mut)'}
+function campoMsg(i,txt,cor){const alvo=i.closest('.pw')||i;let s=alvo.parentElement.querySelector(':scope > .auto-msg');if(!s){s=document.createElement('small');s.className='auto-msg';alvo.after(s)}s.textContent=txt;s.style.color=cor||'var(--mut)'}
 const preencheVazio=(form,nomes,valor)=>{if(!valor)return;for(const n of nomes){const c=form.elements[n];if(c&&c.tagName){if(!String(c.value||'').trim()){c.value=String(valor).trim();c.dispatchEvent(new Event('input',{bubbles:true}))}return}}};
 let cepUltimo='';
 async function buscaCep(i){const cep=soDig(i.value);if(cep.length!==8||cep===cepUltimo&&i.dataset.ok)return;cepUltimo=cep;campoMsg(i,'Buscando endereço…');
@@ -2155,10 +2165,33 @@ async function buscaCep(i){const cep=soDig(i.value);if(cep.length!==8||cep===cep
  if(!e){campoMsg(i,'CEP não encontrado. Preencha o endereço à mão.','var(--warn)');return}
  const f=i.form;preencheVazio(f,['logradouro','endereco'],e.rua);preencheVazio(f,['bairro'],e.bairro);preencheVazio(f,['municipio','cidade'],e.cidade);preencheVazio(f,['uf'],e.uf);
  i.dataset.ok='1';campoMsg(i,'Endereço preenchido pelo CEP. Confira e complete o número.','var(--ok,#1a7f37)');f.elements.numero?.focus()}
+const DDDS=new Set('11 12 13 14 15 16 17 18 19 21 22 24 27 28 31 32 33 34 35 37 38 41 42 43 44 45 46 47 48 49 51 53 54 55 61 62 63 64 65 66 67 68 69 71 73 74 75 77 79 81 82 83 84 85 86 87 88 89 91 92 93 94 95 96 97 98 99'.split(' '));
+const DOM_ERRO={'gmial.com':'gmail.com','gmal.com':'gmail.com','gmai.com':'gmail.com','gamil.com':'gmail.com','gmail.com.br':'gmail.com','hotmial.com':'hotmail.com','hotmal.com':'hotmail.com','hotmail.co':'hotmail.com','outlok.com':'outlook.com','yahooo.com.br':'yahoo.com.br','icloud.com.br':'icloud.com'};
+const ehTel=i=>i.type==='tel'||/^(telefone2?|fone|celular|whatsapp|contact_whatsapp)$/.test(i.name);
+function confereTel(i){const d=soDig(i.value).replace(/^55(?=\d{10,11}$)/,'').slice(0,11);
+ i.value=!d?'':d.length<=2?'('+d:d.length<=6?`(${d.slice(0,2)}) ${d.slice(2)}`:d.length<=10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
+ if(!d){i.setCustomValidity('');(i.closest('.pw')||i).parentElement.querySelector(':scope > .auto-msg')?.remove();return}
+ const ddd=d.slice(0,2);let erro='';
+ if(d.length>=2&&!DDDS.has(ddd))erro='DDD '+ddd+' não existe';
+ else if(d.length===11&&d[2]!=='9')erro='Celular com 11 números começa com 9 depois do DDD';
+ else if(d.length===10&&!/[2-5]/.test(d[2]))erro='Número incompleto: celular tem 11 números';
+ else if(d.length<10)erro='Número incompleto';
+ i.setCustomValidity(erro);
+ if(erro&&d.length>=10||erro.startsWith('DDD'))campoMsg(i,erro+'.','var(--bad)');
+ else if(!erro&&d.length===11){let s=(i.closest('.pw')||i).parentElement.querySelector(':scope > .auto-msg');campoMsg(i,'');s=(i.closest('.pw')||i).parentElement.querySelector(':scope > .auto-msg');s.innerHTML=`Celular válido · <a href="https://wa.me/55${d}" target="_blank" rel="noopener">Testar no WhatsApp ↗</a>`;s.style.color='var(--ok,#1a7f37)'}
+ else if(!erro)campoMsg(i,'Telefone fixo válido.','var(--ok,#1a7f37)');else (i.closest('.pw')||i).parentElement.querySelector(':scope > .auto-msg')?.remove()}
+async function confereEmail(i){const v=String(i.value||'').trim().toLowerCase();i.setCustomValidity('');if(!v||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))return;
+ const dom=v.split('@')[1];if(DOM_ERRO[dom]){i.setCustomValidity('Domínio digitado errado');campoMsg(i,`Você quis dizer ${v.split('@')[0]}@${DOM_ERRO[dom]}?`,'var(--bad)');return}
+ try{const r=await fetch('https://dns.google/resolve?name='+encodeURIComponent(dom)+'&type=MX');const j=await r.json();if(String(i.value).trim().toLowerCase()!==v)return;
+  if(j.Status===3){i.setCustomValidity('Domínio não existe');campoMsg(i,'O domínio "'+dom+'" não existe. Confira o e-mail.','var(--bad)')}
+  else if(!(j.Answer||[]).some(a=>a.type===15))campoMsg(i,'Atenção: o domínio "'+dom+'" não parece receber e-mails.','var(--warn)');
+  else{const s=(i.closest('.pw')||i).parentElement.querySelector(':scope > .auto-msg');if(s&&!/Código/.test(s.textContent))s.remove()}}catch(_){}}
+document.addEventListener('change',e=>{const i=e.target;if(i?.form&&(i.type==='email'||i.name==='email'))confereEmail(i)});
 document.addEventListener('input',e=>{const i=e.target;if(!i||!i.form||!i.name)return;
- if(i.name==='cep'){const d=soDig(i.value).slice(0,8);i.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;delete i.dataset.ok;if(d.length===8)buscaCep(i);else i.parentElement.querySelector('.auto-msg')?.remove()}
+ if(ehTel(i)){confereTel(i);return}
+ if(i.name==='cep'){const d=soDig(i.value).slice(0,8);i.value=d.length>5?d.slice(0,5)+'-'+d.slice(5):d;delete i.dataset.ok;if(d.length===8)buscaCep(i);else (i.closest('.pw')||i).parentElement.querySelector(':scope > .auto-msg')?.remove()}
  else if(i.name==='cpf'){const d=soDig(i.value).slice(0,11);i.value=d.length>9?`${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6,9)}-${d.slice(9)}`:d.length>6?`${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6)}`:d.length>3?`${d.slice(0,3)}.${d.slice(3)}`:d;
-  if(d.length===11){const ok=cpfValido(d);i.setCustomValidity(ok?'':'CPF inválido');campoMsg(i,ok?'CPF válido.':'CPF inválido: confira os números.',ok?'var(--ok,#1a7f37)':'var(--bad)')}else{i.setCustomValidity(d.length?'CPF incompleto':'');i.parentElement.querySelector('.auto-msg')?.remove()}}
+  if(d.length===11){const ok=cpfValido(d);i.setCustomValidity(ok?'':'CPF inválido');campoMsg(i,ok?'CPF válido.':'CPF inválido: confira os números.',ok?'var(--ok,#1a7f37)':'var(--bad)')}else{i.setCustomValidity(d.length?'CPF incompleto':'');(i.closest('.pw')||i).parentElement.querySelector(':scope > .auto-msg')?.remove()}}
  else if(i.name==='cnpj'&&normalizaCnpj(i.value).length===14&&typeof buscaCnpj==='function')buscaCnpj(i)});
 function normalizaCnpj(v){return String(v||'').replace(/[^0-9a-z]/gi,'').toUpperCase()}
 function mascaraCnpj(input){const v=normalizaCnpj(input.value).slice(0,14);input.value=v.length>12?`${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5,8)}/${v.slice(8,12)}-${v.slice(12)}`:v.length>8?`${v.slice(0,2)}.${v.slice(2,5)}.${v.slice(5)}`:v.length>2?`${v.slice(0,2)}.${v.slice(2)}`:v}
