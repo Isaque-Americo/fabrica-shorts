@@ -1006,7 +1006,6 @@ const code=String(form.code||'').trim(),nova=String(form.newPassword||'');
 if(!/^\d{6}$/.test(code))throw new Error('O código tem 6 números.');
 if(nova!==String(form.newPassword2||''))throw new Error('As duas senhas não são iguais.');
 {const fr=regrasSenha(nova);if(fr.length)throw new Error('A senha precisa ter '+fr.join(', ')+'.')}
-if(await senhaVazada(nova))throw new Error('Essa senha já apareceu em vazamentos de dados. Escolha outra.');
 await chamaRecuperar({action:'confirm',login,code,newPassword:nova});
 setTimeout(()=>aviso('Senha trocada. Entre com a senha nova.'),50);
 });
@@ -1022,17 +1021,6 @@ const lin=R.map(([t,fn])=>[t,fn(s)]).concat([['as duas senhas iguais',iguais]]).
 ul.innerHTML=lin.map(([t,v])=>`<li class="${v?'ok':''}">${v?'✓':'○'} ${t}</li>`).join('');
 const tudo=lin.every(x=>x[1]);ok.disabled=!tudo;ok.title=tudo?'':'Complete os itens da lista';};
 f.addEventListener('input',at);at()}
-async function senhaVazada(s){
-try{
-const b=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(s));
-const hx=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
-const r=await fetch('https://api.pwnedpasswords.com/range/'+hx.slice(0,5),{headers:{'Add-Padding':'true'}});
-if(!r.ok)return 0;
-const t=await r.text(),suf=hx.slice(5);
-for(const l of t.split(/\r?\n/)){const [a,n]=l.split(':');if(a===suf)return +n||0}
-return 0;
-}catch(e){return 0}
-}
 function regrasSenha(s){
 const f=[];
 if(s.length<10)f.push('no mínimo 10 caracteres');
@@ -1048,8 +1036,6 @@ async f=>{
 if(f.s1!==f.s2)throw new Error('As senhas não conferem.');
 const fal=regrasSenha(f.s1);
 if(fal.length)throw new Error('A senha precisa ter '+fal.join(', ')+'.');
-const vz=await senhaVazada(f.s1);
-if(vz>0)throw new Error('Esta senha já apareceu em vazamentos de dados ('+vz.toLocaleString('pt-BR')+' vezes). Escolha outra.');
 await sessaoOk();
 const {error}=await sb.auth.updateUser({password:f.s1});
 if(error)throw new Error(ptErro(error));
