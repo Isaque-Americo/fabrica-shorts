@@ -131,7 +131,7 @@ dialog h3{margin:0 0 12px}
 .low{color:var(--bad);font-weight:600}.ok{color:var(--ok)}
 .empty{padding:24px;text-align:center;color:var(--mut)}
 .alert{background:var(--card);border:1px solid var(--warn);color:var(--warn);padding:12px;border-radius:10px;margin-bottom:12px}
-#toast{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--card,#1c1c1e);color:var(--hd);border:1px solid var(--line,#333);border-left:4px solid var(--fill,#f97316);padding:12px 18px;border-radius:12px;z-index:99;max-width:min(560px,90vw);box-shadow:0 12px 32px rgba(0,0,0,.35);white-space:pre-line;line-height:1.45;font-size:15px}
+#fin .fin-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}#fin .fin-tabs button[aria-pressed=true]{background:var(--fill,#f97316);color:#0e0e0f;border-color:transparent}.mei-bar{height:16px;border-radius:9px;background:var(--line,#333);overflow:hidden;margin:10px 0 6px;position:relative}.mei-bar i{display:block;height:100%;background:var(--ok,#22c55e)}.mei-bar i.at{background:#eab308}.mei-bar i.al{background:#ef4444}.mei-bar b{position:absolute;top:0;bottom:0;width:2px;background:var(--hd)}.fin-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 16px}.fin-c{border:1px solid var(--line,#333);border-radius:14px;padding:14px 16px;background:var(--card,#1c1c1e)}.fin-c small{display:block;color:var(--mut)}.fin-c .v{font-size:24px;font-weight:800;margin:4px 0}#toast{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--card,#1c1c1e);color:var(--hd);border:1px solid var(--line,#333);border-left:4px solid var(--fill,#f97316);padding:12px 18px;border-radius:12px;z-index:99;max-width:min(560px,90vw);box-shadow:0 12px 32px rgba(0,0,0,.35);white-space:pre-line;line-height:1.45;font-size:15px}
 .imp{border:1px dashed var(--bd);border-radius:10px;padding:10px;margin-bottom:12px}.imp small{display:block;color:var(--mut);margin-top:6px}.imp .r{display:flex;gap:8px;align-items:center}
 table.keep td:first-child,table.keep th:first-child{position:sticky;left:0;background:var(--card)}
 @media (max-width:640px){
@@ -1048,8 +1048,8 @@ setTimeout(()=>aviso(obrigatoria?'Senha temporária trocada.':'Senha alterada.')
 const S={produtos:[],reps:[],pedidos:[],lojas:[],cadastros:[],materiais:[],config:[]};
 const SZ=['P','M','G','GG','G1','G2','G3','G4'];
 const ST=['Pendente','Aprovado','Recusado','Faturado','Enviado','Entregue','Cancelado'];
-const TABS_ADMIN=[['painel','Painel'],['produtos','Produtos'],['materia','Matéria-prima'],['pedidos','Pedidos'],['fabricar','A fabricar'],['moldes','Moldes'],['corte','Ordens de corte'],['reps','Representantes'],['cadastros','Cadastros'],['estoque','Estoque']];
-const GRUPOS_ADMIN=[['VISÃO GERAL',['painel']],['VENDAS',['pedidos','reps','cadastros']],['PRODUÇÃO',['fabricar','corte','moldes']],['CATÁLOGO',['produtos','materia','estoque']],['',['administradores']]];
+const TABS_ADMIN=[['painel','Painel'],['produtos','Produtos'],['materia','Matéria-prima'],['pedidos','Pedidos'],['fabricar','A fabricar'],['moldes','Moldes'],['corte','Ordens de corte'],['reps','Representantes'],['cadastros','Cadastros'],['estoque','Estoque'],['financeiro','Financeiro']];
+const GRUPOS_ADMIN=[['VISÃO GERAL',['painel']],['VENDAS',['pedidos','reps','cadastros']],['PRODUÇÃO',['fabricar','corte','moldes']],['CATÁLOGO',['produtos','materia','estoque']],['FINANCEIRO',['financeiro']],['',['administradores']]];
 const TABS_LOJISTA=[['painel','Meu resumo'],['catalogo','Catálogo'],['pedidos','Pedidos']];
 const TABS_REP=[['painel','Painel'],['catalogo','Catálogo'],['pedidos','Pedidos']];
 function iconForTab(k){
@@ -1064,6 +1064,7 @@ case 'corte':return 'content_cut';
 case 'reps':return 'groups';
 case 'cadastros':return 'person_add';
 case 'estoque':return 'store';
+case 'financeiro':return 'account_balance';
 case 'administradores':return 'admin_panel_settings';
 case 'catalogo':return 'menu_book';
 default:return 'circle';
@@ -1146,7 +1147,7 @@ tab=profile.role==='lojista'?'painel':profile.role==='representante'?'painel':'p
 db=sbDb();
 if(db){
 let n=0;
-const COLS=profile.role==='admin'?['produtos','reps','pedidos','lojas','cadastros','materiais','config']:profile.role==='lojista'?['produtos','reps','pedidos']:['produtos','reps','pedidos','lojas'];
+const COLS=profile.role==='admin'?['produtos','reps','pedidos','lojas','cadastros','materiais','config',...(Acesso.pode(profile,'financeiro','ver')?['fin']:[])]:profile.role==='lojista'?['produtos','reps','pedidos']:['produtos','reps','pedidos','lojas'];
 for(const k of COLS){
 db.collection(k).onSnapshot(s=>{S[k]=s.docs.map(d=>({id:d.id,...d.data()}));if(++n>=COLS.length)ready=true;render()},e=>{console.error(e);ready=true;render()});
 }
@@ -1178,7 +1179,7 @@ const shell=document.getElementById('app-shell');
 if(shell) shell.style.display='flex';
 const a=$('#app');
 if(!db&&ready){a.innerHTML='<div class="alert">Não foi possível conectar ao banco de dados. Verifique sua internet e recarregue a página.</div>';return}
-a.innerHTML=({painel,produtos,catalogo,materia,pedidos,fabricar,reps,cadastros,estoque,moldes:moldesPage,administradores:adminAccountsPage})[tab]();
+a.innerHTML=({painel,produtos,catalogo,materia,pedidos,fabricar,reps,cadastros,estoque,financeiro,moldes:moldesPage,administradores:adminAccountsPage})[tab]();
 rotula(a);
 avisoCadastros();
 if(tab==='administradores'&&!adminAccounts.length&&!adminAccountsLoading&&!adminAccountsError)carregarAdministradores();
@@ -1418,6 +1419,96 @@ modal('Pagamentos · '+esc(r.nome),l.length?`<div class="tw"><table class="keep"
 const d=$('#dlg');d.querySelector('.row.end .ghost')?.remove();const ok=d.querySelector('.row.end .pri');if(ok)ok.textContent='Fechar'}
 async function delPago(id,pid){if(!confirm('Desfazer este pagamento? Ele volta a contar como comissão a pagar.'))return;const atual=rep(id);if(!atual)return;
 const d={...atual};delete d.id;d.pagos=(atual.pagos||[]).filter(p=>p.id!==pid);try{await db.doc('reps/'+id).set(d);dlg.close();aviso('Pagamento desfeito.')}catch(e){aviso(e.message)}}
+
+// ===== FINANCEIRO (etapa 1: limite do MEI, contas bancárias e categorias). Tudo na coleção 'fin', separado por data.tipo =====
+let finAba='mei';
+const finDe=t=>(S.fin||[]).filter(x=>x.tipo===t);
+const finCfg=()=>(S.fin||[]).find(x=>x.id==='mei')||{};
+const FIN_TIPOCONTA={corrente:'Conta corrente',poupanca:'Poupança',caixa:'Caixa (dinheiro)',pagamento:'Conta de pagamento / Pix',cartao:'Maquininha de cartão'};
+const FIN_CAT_PADRAO=[['receita','Vendas','Venda de produtos (atacado)'],['receita','Vendas','Venda de produtos (varejo)'],['receita','Outras receitas','Rendimentos e outras'],
+['despesa','Produção','Tecido'],['despesa','Produção','Aviamentos (linha, elástico, etiqueta)'],['despesa','Produção','Facção / costura terceirizada'],['despesa','Produção','Estamparia / bordado'],
+['despesa','Vendas','Comissão de representantes'],['despesa','Vendas','Frete e entrega'],['despesa','Vendas','Taxas de cartão e boleto'],
+['despesa','Administrativas','Aluguel'],['despesa','Administrativas','Energia, água e internet'],['despesa','Administrativas','Contador'],['despesa','Administrativas','Sistemas e assinaturas'],
+['despesa','Pessoal','Salário do funcionário'],['despesa','Pessoal','FGTS e INSS do funcionário'],
+['despesa','Impostos','DAS do MEI'],['despesa','Retiradas do dono','Pró-labore / retirada do dono'],['despesa','Investimentos','Máquinas e equipamentos']];
+// limite anual do MEI (LC 123/2006 art. 18-A, alterado pela LC 238/2026): R$ 81 mil até 2026, R$ 110 mil em 2027, R$ 140 mil de 2028 em diante.
+// No ano de abertura é proporcional (limite/12 por mês, contando o mês de abertura inteiro). Config 'limite' só substitui se a lei mudar de novo.
+const meiLimiteLei=ano=>ano>=2028?140000:ano===2027?110000:81000;
+// DAS de 2026 (5% do salário mínimo de R$ 1.621 = R$ 81,05 de INSS + R$ 1 de ICMS e/ou R$ 5 de ISS)
+const DAS_2026={industria:82.05,comercio:82.05,servicos:86.05,misto:87.05};
+function meiLimite(ano){const c=finCfg(),base=+c.limite||meiLimiteLei(ano),a=String(c.abertura||'');
+ if(a.slice(0,4)===String(ano)){const m=+a.slice(5,7)||1;return base/12*(13-m)}return base}
+const FIN_FATURADO=['Faturado','Enviado','Entregue'],FIN_CARTEIRA=['Pendente','Aprovado','Em corte'];
+function meiResumo(ano){
+ const doAno=S.pedidos.filter(o=>String(o.data||'').slice(0,4)===String(ano));
+ const fat=doAno.filter(o=>FIN_FATURADO.includes(o.status)).reduce((a,o)=>a+pedTotal(o),0);
+ const cart=doAno.filter(o=>FIN_CARTEIRA.includes(o.status)).reduce((a,o)=>a+pedTotal(o),0);
+ const meses=Array.from({length:12},(_,i)=>doAno.filter(o=>FIN_FATURADO.includes(o.status)&&+String(o.data).slice(5,7)===i+1).reduce((a,o)=>a+pedTotal(o),0));
+ return {fat,cart,meses,lim:meiLimite(ano)}}
+function financeiro(){
+ const ed=pode('financeiro'),ab=[['mei','Limite do MEI'],['contas','Contas e caixa'],['cats','Categorias']];
+ const tabs=`<div class="fin-tabs" role="group" aria-label="Seções do financeiro">${ab.map(([k,l])=>`<button class="sm" aria-pressed="${finAba===k}" onclick="finAba='${k}';render()">${l}</button>`).join('')}</div>`;
+ return `<div id="fin">${tabs}${({mei:finMei,contas:finContas,cats:finCats})[finAba](ed)}</div>`}
+function finMei(ed){
+ const c=finCfg(),ano=new Date().getFullYear(),r=meiResumo(ano),pct=r.lim?r.fat/r.lim*100:0,pctC=r.lim?(r.fat+r.cart)/r.lim*100:0;
+ const mesAt=new Date().getMonth()+1,media=r.fat/mesAt,proj=media*12,teto=r.lim*1.2;
+ const cls=pct>=90?'al':pct>=70?'at':'';
+ const alerta=r.fat>teto?`<div class="alert err"><b>Passou mais de 20% do limite.</b> O MEI é desenquadrado desde janeiro (ou desde a abertura) e paga os impostos como microempresa, com multa e juros. A comunicação no Portal do Simples vai até o último dia útil do mês seguinte ao excesso. Fale com o contador agora.</div>`
+  :r.fat>r.lim?`<div class="alert err"><b>Passou o limite do MEI</b> (até 20% a mais). Continua MEI até dezembro, paga os impostos do Simples sobre o valor que passou (guia própria) e vira microempresa em 1º de janeiro. Comunique no Portal do Simples até o último dia útil do mês seguinte. Fale com o contador.</div>`
+  :pct>=90?`<div class="alert err">Faltam só <b>${brl(r.lim-r.fat)}</b> para o limite do MEI neste ano.</div>`
+  :pct>=70?`<div class="alert">Já foram ${nf(pct,0)}% do limite do MEI. Acompanhe com o contador.</div>`:'';
+ const mx=Math.max(1,...r.meses,r.lim/12);
+ const nomesM=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+ const barras=r.meses.map((v,i)=>`<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px" title="${nomesM[i]}: ${brl(v)}"><small style="font-size:11px">${v?brl(v).replace(',00',''):''}</small><div style="width:70%;height:${v/mx*140}px;background:${i+1===mesAt?'var(--fill,#f97316)':'var(--mut)'};border-radius:4px 4px 0 0;min-height:${v?2:0}px"></div><small>${nomesM[i]}</small></div>`).join('');
+ return `${alerta}${!c.abertura?`<div class="alert">Informe a <b>data de abertura do MEI</b> em Configurar: no primeiro ano o limite é proporcional aos meses.</div>`:''}
+ <div class="fin-c" style="margin:0 0 16px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap"><div><small>Faturamento de ${ano} (pedidos faturados, enviados e entregues)</small><div class="v">${brl(r.fat)} <span style="font-size:15px;font-weight:600;color:var(--mut)">de ${brl(r.lim)}</span></div></div>${ed?'<button class="sm" onclick="fMei()">Configurar</button>':''}</div>
+ <div class="mei-bar" role="img" aria-label="${nf(pct,0)}% do limite usado"><i class="${cls}" style="width:${Math.min(100,pct)}%"></i>${pctC>pct?`<i style="position:absolute;top:0;left:${Math.min(100,pct)}%;width:${Math.max(0,Math.min(100,pctC)-Math.min(100,pct))}%;background:var(--mut);opacity:.45"></i>`:''}</div>
+ <small>${nf(pct,0)}% usado · disponível ${brl(Math.max(0,r.lim-r.fat))}${r.cart?` · em carteira (pendentes, aprovados e em corte) ${brl(r.cart)} — a parte cinza`:''}</small></div>
+ <div class="fin-g">
+ <div class="fin-c"><small>Média por mês</small><div class="v">${brl(media)}</div><small>limite médio: ${brl(r.lim/12)}/mês</small></div>
+ <div class="fin-c"><small>Projeção para o ano</small><div class="v" style="color:${proj>r.lim?'#ef4444':'inherit'}">${brl(proj)}</div><small>${proj>r.lim?'no ritmo atual passa do limite':'no ritmo atual fica dentro do limite'}</small></div>
+ <div class="fin-c"><small>Teto com tolerância de 20%</small><div class="v">${brl(teto)}</div><small>acima disso o desenquadramento é retroativo</small></div>
+ <div class="fin-c"><small>DAS do MEI</small><div class="v">${brl(c.das||DAS_2026[c.atividade||'industria'])}</div><small>vence todo dia 20 · ${c.cnpj?'CNPJ '+esc(c.cnpj):'informe o CNPJ em Configurar'}</small></div></div>
+ <div class="fin-c"><small>Faturamento por mês em ${ano}</small><div style="display:flex;gap:4px;height:190px;align-items:stretch;margin-top:10px">${barras}</div></div>
+ <p class="mut" style="font-size:13px;margin-top:10px">A conta usa a data e o valor dos pedidos. Vendas fora do app (sem pedido) entram nas próximas etapas, com os lançamentos do caixa.</p>`}
+function fMei(){const c=finCfg();
+ modal('Configurar MEI',`<section class="vit-sec"><h4><span>1</span>Empresa</h4>
+ <div class="g2"><label>CNPJ<input name="cnpj" inputmode="numeric" value="${esc(c.cnpj)}"></label><label>Data de abertura<input name="abertura" type="date" value="${esc(c.abertura)}"></label></div>
+ <label>Atividade<select name="atividade">${[['industria','Indústria (confecção) — INSS + ICMS'],['comercio','Comércio — INSS + ICMS'],['servicos','Serviços — INSS + ISS'],['misto','Comércio/indústria e serviços']].map(([k,l])=>`<option value="${k}"${(c.atividade||'industria')===k?' selected':''}>${l}</option>`).join('')}</select></label></section>
+ <section class="vit-sec"><h4><span>2</span>Valores</h4><div class="g2"><label>Limite anual (R$)<input name="limite" type="number" step="0.01" min="0" value="${c.limite||''}" placeholder="pela lei: ${brl(meiLimiteLei(new Date().getFullYear()))}"></label>
+ <label>DAS mensal (R$)<input name="das" type="number" step="0.01" min="0" value="${c.das||''}" placeholder="2026: ${brl(DAS_2026[c.atividade||'industria'])}"></label></div>
+ <small>Deixe em branco para usar o da lei: limite de R$ 81 mil em 2026, R$ 110 mil em 2027 e R$ 140 mil a partir de 2028 (LC 238/2026). O DAS em branco usa o valor de 2026 da atividade; ele sobe todo ano com o salário mínimo, confira no boleto (PGMEI).</small></section>`,
+ async f=>{await db.doc('fin/mei').set({...finCfg(),tipo:'config',cnpj:(f.cnpj||'').trim(),abertura:f.abertura||'',atividade:f.atividade,limite:+f.limite||0,das:+f.das||0})})}
+function finContas(ed){
+ const l=finDe('conta').sort((a,b)=>(b.ativa!==false)-(a.ativa!==false)||(a.nome||'').localeCompare(b.nome||''));
+ const tot=l.filter(x=>x.ativa!==false).reduce((a,x)=>a+(+x.saldoInicial||0),0);
+ return `<div class="bar end">${ed?'<button class="pri" onclick="fConta()">+ Nova conta</button>':''}</div>
+ <div class="tw"><table><tr><th>Conta</th><th>Tipo</th><th>Banco / agência / conta</th><th class="n">Saldo inicial</th><th>Em</th><th></th></tr>
+ ${l.map(x=>`<tr${x.ativa===false?' style="opacity:.55"':''}><td>${esc(x.nome)}${x.ativa===false?' <small>(desativada)</small>':''}</td><td>${FIN_TIPOCONTA[x.tipoConta]||'—'}</td><td>${esc([x.banco,x.agencia&&'ag. '+x.agencia,x.numero&&'c/c '+x.numero].filter(Boolean).join(' · ')||'—')}</td><td class="n">${brl(x.saldoInicial)}</td><td>${x.dataSaldo?esc(x.dataSaldo.split('-').reverse().join('/')):'—'}</td><td>${ed?`<button class="sm" onclick="fConta('${x.id}')">Editar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Cadastre as contas da empresa: banco, conta Pix, caixa em dinheiro e maquininha.</td></tr>'}
+ ${l.length?`<tr><td colspan="3"><b>Total das contas ativas</b></td><td class="n"><b>${brl(tot)}</b></td><td colspan="2"></td></tr>`:''}</table></div>
+ <p class="mut" style="font-size:13px">O saldo vai se movimentar sozinho quando entrarem as contas a receber e a pagar (próximas etapas). Use contas só da empresa: misturar com a conta pessoal é o erro mais comum do MEI.</p>`}
+function fConta(id){const x=id?finDe('conta').find(c=>c.id===id)||{}:{};
+ modal(id?'Editar conta':'Nova conta',`<label>Nome<input name="nome" required placeholder="Ex.: Nubank PJ, Caixa da loja" value="${esc(x.nome)}"></label>
+ <label>Tipo<select name="tipoConta">${Object.entries(FIN_TIPOCONTA).map(([k,l])=>`<option value="${k}"${x.tipoConta===k?' selected':''}>${l}</option>`).join('')}</select></label>
+ <div class="g2"><label>Banco<input name="banco" value="${esc(x.banco)}"></label><label>Agência<input name="agencia" value="${esc(x.agencia)}"></label></div>
+ <div class="g2"><label>Número da conta<input name="numero" value="${esc(x.numero)}"></label><label>Chave Pix<input name="pix" value="${esc(x.pix)}"></label></div>
+ <div class="g2"><label>Saldo inicial (R$)<input name="saldoInicial" type="number" step="0.01" value="${x.saldoInicial??0}"></label><label>Saldo na data<input name="dataSaldo" type="date" value="${esc(x.dataSaldo||new Date().toISOString().slice(0,10))}"></label></div>
+ <label class="chk"><input type="checkbox" name="ativa"${x.ativa===false?'':' checked'}> Conta em uso</label>`,
+ async f=>{const d={...x,tipo:'conta',nome:f.nome.trim(),tipoConta:f.tipoConta,banco:(f.banco||'').trim(),agencia:(f.agencia||'').trim(),numero:(f.numero||'').trim(),pix:(f.pix||'').trim(),saldoInicial:+f.saldoInicial||0,dataSaldo:f.dataSaldo||'',ativa:!!f.ativa};delete d.id;id?await db.doc('fin/'+id).set(d):await db.collection('fin').add(d)})}
+function finCats(ed){
+ const l=finDe('categoria'),grp=n=>{const g={};for(const c of l.filter(c=>c.natureza===n))(g[c.grupo||'Outras']=g[c.grupo||'Outras']||[]).push(c);return g};
+ const bloco=(n,tit)=>{const g=grp(n);return `<div class="fin-c"><b>${tit}</b>${Object.keys(g).sort().map(k=>`<div style="margin-top:10px"><small>${esc(k)}</small>${g[k].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#333)"><span>${esc(c.nome)}</span>${ed?`<span><button class="sm" onclick="fCat('${c.id}')">Editar</button><button class="sm del" onclick="del('fin','${c.id}')">Excluir</button></span>`:''}</div>`).join('')}</div>`).join('')||'<p class="mut">Nenhuma.</p>'}</div>`};
+ return `<div class="bar end">${ed?`${l.length?'':'<button onclick="finCatPadrao()">Criar categorias padrão</button>'}<button class="pri" onclick="fCat()">+ Nova categoria</button>`:''}</div>
+ <div class="fin-g" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">${bloco('receita','Receitas (entradas)')}${bloco('despesa','Despesas (saídas)')}</div>
+ <p class="mut" style="font-size:13px">É o plano de contas simplificado: cada entrada e saída vai ter uma categoria, e é assim que sai o resultado do mês e o relatório para o contador. "Retiradas do dono" fica separado das despesas da empresa.</p>`}
+function fCat(id){const x=id?finDe('categoria').find(c=>c.id===id)||{}:{natureza:'despesa'};
+ modal(id?'Editar categoria':'Nova categoria',`<label>Nome<input name="nome" required value="${esc(x.nome)}"></label>
+ <div class="g2"><label>Tipo<select name="natureza"><option value="despesa"${x.natureza==='despesa'?' selected':''}>Despesa (saída)</option><option value="receita"${x.natureza==='receita'?' selected':''}>Receita (entrada)</option></select></label>
+ <label>Grupo<input name="grupo" list="fin-grupos" value="${esc(x.grupo)}" placeholder="Ex.: Produção"></label></div>
+ <datalist id="fin-grupos">${[...new Set(finDe('categoria').map(c=>c.grupo).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`,
+ async f=>{const d={...x,tipo:'categoria',nome:f.nome.trim(),natureza:f.natureza,grupo:(f.grupo||'').trim()||'Outras'};delete d.id;id?await db.doc('fin/'+id).set(d):await db.collection('fin').add(d)})}
+async function finCatPadrao(){if(!await confirma('Criar as '+FIN_CAT_PADRAO.length+' categorias padrão para confecção? Depois dá para editar e excluir.'))return;
+ for(const [natureza,grupo,nome] of FIN_CAT_PADRAO)await db.collection('fin').add({tipo:'categoria',natureza,grupo,nome})}
 function painel(){
 if(appProfile?.role==='representante')return painelRepresentante();
 if(appProfile?.role==='lojista')return painelLojista();
