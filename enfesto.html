@@ -142,6 +142,7 @@ body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     <legend>Formato</legend>
     <label><input type="radio" name="x-fmt" value="pdf" checked> PDF na largura do tecido</label>
     <label><input type="radio" name="x-fmt" value="a4"> PDF em folhas A4 para emendar</label>
+    <label><input type="radio" name="x-fmt" value="hp500"> Plotter HP DesignJet 500 (42″) — enviar para imprimir</label>
     <label><input type="radio" name="x-fmt" value="plt"> PLT (plotter, HP-GL)</label>
     <label><input type="radio" name="x-fmt" value="dxf"> DXF (CAD, R12)</label>
   </fieldset>
@@ -164,6 +165,7 @@ body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     <label>Margens (mm) <input id="x-marg" type="number" min="5" max="30" step="1" value="10" style="width:80px"></label>
   </fieldset>
   <p id="x-info" class="nota" aria-live="polite"></p>
+  <p id="x-hp" class="nota" hidden>Primeira vez neste computador? Baixe e rode o <a href="plotter/instalar-plotter.bat" download>instalador da plotter</a> (Windows). Depois, no Chrome, clique na seta do arquivo baixado e marque <b>Sempre abrir arquivos deste tipo</b>: a partir daí cada envio imprime direto.</p>
   <div class="row"><button class="ghost" type="button" id="x-cancel">Cancelar</button><button class="pri" type="button" id="x-ok">Baixar</button></div>
 </dialog>
 <div id="toast" role="status"></div>
@@ -591,6 +593,22 @@ doc.text(`Folha ${k+1} de ${fs.length} · linha ${f.linha}, coluna ${f.coluna} �
 return doc;
 }
 
+// HP DesignJet 500 de 42": rolo de 1067 mm, uns 1040 mm úteis. Tecido mais largo sai em faixas no comprimento,
+// com 1 cm repetido entre faixas (linha tracejada). Cada faixa é uma página (PG) do mesmo arquivo HP-GL/2.
+const HP_UTIL=1040,HP_EMENDA=10;
+const faixasHp=L=>Math.max(1,Math.ceil((L-HP_EMENDA)/(HP_UTIL-HP_EMENDA)));
+function pltHp500(fs,L,comp){
+const u=v=>Math.round(v*40),corpo=X.plt(fs,L,comp).replace(/^IN;SP1;/,'').replace(/PU0,0;SP0;$/,'');
+const n=faixasHp(L),len=u(comp+20);let s='';
+for(let k=0;k<n;k++){
+const off=k*(HP_UTIL-HP_EMENDA),h=Math.min(HP_UTIL,L-off),H=u(h),dy=u(off);
+s+=`IN;PS${len},${H};IW0,0,${len},${H};SP1;`;
+s+=corpo.replace(/(PU|PD)([-\d,]+);/g,(m,c,a)=>c+a.split(',').map((v,i)=>i%2?+v-dy:v).join(',')+';');
+s+='LT2,4;';if(k<n-1)s+=`PU0,${H-u(HP_EMENDA)};PD${len},${H-u(HP_EMENDA)};`;if(k)s+=`PU0,${u(HP_EMENDA)};PD${len},${u(HP_EMENDA)};`;s+='LT;';
+if(n>1)s+=`PU${u(comp+5)},${u(20)};DI0,1;LBFaixa ${k+1} de ${n}\x03;DI;`;
+s+=k<n-1?'PU0,0;PG;':'PU0,0;SP0;PG;';
+}
+return s}
 function opcoesExp(){
 const ck=id=>$('#'+id).checked,fmt=document.querySelector('input[name="x-fmt"]:checked').value;
 const marg=Math.min(30,Math.max(5,Math.round(+$('#x-marg').value||10)));
@@ -600,13 +618,14 @@ const planoPdf=o=>X.pdfPlano(formasAtuais({nome:o.nome,pedido:o.pedido,textos:o.
 function infoExp(){
 const o=opcoesExp(),pdf=o.fmt==='pdf'||o.fmt==='a4';
 document.querySelectorAll('#dlg-exp .so-pdf').forEach(c=>c.disabled=!pdf);$('#x-so-pdf').hidden=pdf;
-$('#x-papel-f').hidden=o.fmt!=='a4';
+$('#x-papel-f').hidden=o.fmt!=='a4';$('#x-hp').hidden=o.fmt!=='hp500';$('#x-ok').textContent=o.fmt==='hp500'?'Enviar para a plotter':'Baixar';
 let t='';
 if(pdf){
 const pl=planoPdf(o);
 if(o.fmt==='a4'){const fs=X.paginasA4(pl.w,pl.h,o.marg),u=fs[fs.length-1];t=`${fs.length+1} folha(s) A4: a 1ª com o quadrado de calibração de 10 cm e como montar, depois ${fs.length} folha(s) do risco (${u.linha} linha(s) × ${u.coluna} coluna(s)), numeradas.`}
 else{const n=partesLargura(pl.w);t=`Página de ${nf(pl.w/1000)} × ${nf(pl.h/1000)} m com o quadrado de calibração de 10 cm.`+(n>1?` O risco passa de ${nf(MAXW/1000)} m (limite de página do PDF): sai em ${n} páginas seguidas para emendar, com 1 cm repetido em cada emenda.`:'')}
-}else t=`Arquivo em mm, origem no início do risco na ourela direita; largura total do tecido ${nf(larg()/10,1)} cm.`;
+}else if(o.fmt==='hp500'){const n=faixasHp(larg());t=n>1?`O tecido tem ${nf(larg()/10,1)} cm e o rolo da plotter imprime até ${HP_UTIL/10} cm: o risco sai em ${n} faixas no comprimento (${nf(compAtual()/1000)} m cada), uma depois da outra. Cole as faixas sobrepondo a linha tracejada de 1 cm.`:`Cabe na largura do rolo: sai numa faixa só de ${nf(compAtual()/1000)} m.`}
+else t=`Arquivo em mm, origem no início do risco na ourela direita; largura total do tecido ${nf(larg()/10,1)} cm.`;
 $('#x-info').textContent=t;
 }
 $('#b-exp').onclick=()=>{infoExp();$('#dlg-exp').showModal()};
@@ -615,6 +634,7 @@ $('#x-cancel').onclick=()=>$('#dlg-exp').close();
 $('#x-ok').onclick=()=>{
 try{
 const o=opcoesExp();
+if(o.fmt==='hp500'){baixar(pltHp500(formasAtuais({nome:o.nome,pedido:o.pedido,textos:o.textos,fio:o.fio}),larg(),compAtual()),nomeArq('plt','hp500'),'application/vnd.hp-hpgl');$('#dlg-exp').close();toast('Enviado: se o Chrome perguntar, abra o arquivo para imprimir.');return}
 if(o.fmt==='plt'||o.fmt==='dxf'){
 const fs=formasAtuais({nome:o.nome,pedido:o.pedido,textos:o.textos,fio:o.fio});
 baixar(o.fmt==='plt'?X.plt(fs,larg(),compAtual()):X.dxf(fs,larg()),nomeArq(o.fmt),o.fmt==='plt'?'application/vnd.hp-hpgl':'application/dxf');
