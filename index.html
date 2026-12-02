@@ -1421,7 +1421,7 @@ async function delPago(id,pid){if(!confirm('Desfazer este pagamento? Ele volta a
 const d={...atual};delete d.id;d.pagos=(atual.pagos||[]).filter(p=>p.id!==pid);try{await db.doc('reps/'+id).set(d);dlg.close();aviso('Pagamento desfeito.')}catch(e){aviso(e.message)}}
 
 // ===== FINANCEIRO (etapa 1: limite do MEI, contas bancárias e categorias). Tudo na coleção 'fin', separado por data.tipo =====
-let finAba='mei';
+let finAba='receber',recFiltro='abertos',recBusca='';
 const finDe=t=>(S.fin||[]).filter(x=>x.tipo===t);
 const finCfg=()=>(S.fin||[]).find(x=>x.id==='mei')||{};
 const FIN_TIPOCONTA={corrente:'Conta corrente',poupanca:'Poupança',caixa:'Caixa (dinheiro)',pagamento:'Conta de pagamento / Pix',cartao:'Maquininha de cartão'};
@@ -1446,9 +1446,95 @@ function meiResumo(ano){
  const meses=Array.from({length:12},(_,i)=>doAno.filter(o=>FIN_FATURADO.includes(o.status)&&+String(o.data).slice(5,7)===i+1).reduce((a,o)=>a+pedTotal(o),0));
  return {fat,cart,meses,lim:meiLimite(ano)}}
 function financeiro(){
- const ed=pode('financeiro'),ab=[['mei','Limite do MEI'],['empresa','Dados da empresa'],['contas','Contas e caixa'],['cats','Categorias']];
+ const ed=pode('financeiro'),ab=[['receber','A receber'],['mei','Limite do MEI'],['empresa','Dados da empresa'],['contas','Contas e caixa'],['cats','Categorias']];
  const tabs=`<div class="fin-tabs" role="group" aria-label="Seções do financeiro">${ab.map(([k,l])=>`<button class="sm" aria-pressed="${finAba===k}" onclick="finAba='${k}';render()">${l}</button>`).join('')}</div>`;
- return `<div id="fin">${tabs}${({mei:finMei,empresa:finEmpresa,contas:finContas,cats:finCats})[finAba](ed)}</div>`}
+ return `<div id="fin">${tabs}${({receber:finReceber,mei:finMei,empresa:finEmpresa,contas:finContas,cats:finCats})[finAba](ed)}</div>`}
+
+// ===== CONTAS A RECEBER (fin, tipo 'receber'): uma linha por parcela =====
+const hojeISO=()=>new Date().toLocaleDateString('sv');
+const somaDias=(iso,d)=>{const t=new Date(iso+'T12:00:00');t.setDate(t.getDate()+d);return t.toLocaleDateString('sv')};
+const dBR=iso=>iso?String(iso).slice(0,10).split('-').reverse().join('/'):'—';
+const REC_FORMA={pix:'Pix',boleto:'Boleto',cheque:'Cheque',cartao_credito:'Cartão de crédito',cartao_debito:'Cartão de débito',transferencia:'Transferência',dinheiro:'Dinheiro'};
+const CHQ_SIT={mao:'Em mãos',depositado:'Depositado',compensado:'Compensado',devolvido:'Devolvido'};
+const recDe=()=>finDe('receber').filter(x=>x.status!=='cancelado');
+const recAtraso=x=>x.status==='aberto'&&x.venc<hojeISO();
+const recDias=x=>Math.round((new Date(hojeISO())-new Date(x.venc))/864e5);
+// saldo da conta = saldo inicial + recebido nela depois da data do saldo
+function contaSaldo(c){return (+c.saldoInicial||0)+recDe().filter(x=>x.status==='pago'&&x.contaId===c.id&&(!c.dataSaldo||(x.pagoEm||'')>=c.dataSaldo)).reduce((a,x)=>a+(+x.recebido||0),0)}
+// pedidos aprovados (ou adiante) que ainda não viraram parcelas
+const recPedSem=()=>S.pedidos.filter(o=>['Aprovado','Em corte','Faturado','Enviado','Entregue'].includes(o.status)&&!finDe('receber').some(x=>x.pedidoId===o.id));
+function finReceber(ed){
+ const h=hojeISO(),l=recDe(),ab=l.filter(x=>x.status==='aberto'),mes=h.slice(0,7);
+ const soma=a=>a.reduce((t,x)=>t+(+x.valor||0),0);
+ const atr=ab.filter(recAtraso),hoje=ab.filter(x=>x.venc===h),sem=ab.filter(x=>x.venc>h&&x.venc<=somaDias(h,7));
+ const recMes=l.filter(x=>x.status==='pago'&&(x.pagoEm||'').startsWith(mes)).reduce((t,x)=>t+(+x.recebido||0),0);
+ const card=(t,v,sub,cor,f)=>`<button class="fin-c" style="text-align:left;cursor:pointer;font:inherit;color:inherit${recFiltro===f?';outline:2px solid var(--fill,#f97316)':''}" onclick="recFiltro='${f}';render()"><small>${t}</small><div class="v"${cor?` style="color:${cor}"`:''}>${brl(v)}</div><small>${sub}</small></button>`;
+ // lojas devendo
+ const dev={};for(const x of atr)(dev[x.cliente||'—']=dev[x.cliente||'—']||{v:0,d:0,n:0}),dev[x.cliente||'—'].v+=+x.valor||0,dev[x.cliente||'—'].d=Math.max(dev[x.cliente||'—'].d,recDias(x)),dev[x.cliente||'—'].n++;
+ const devL=Object.entries(dev).sort((a,b)=>b[1].v-a[1].v);
+ // comissão liberada: só sobre o que a loja já pagou
+ const comRep={};for(const x of l.filter(x=>x.status==='pago'&&x.repId)){const rp=rep(x.repId);if(!rp)continue;const c=(+x.recebido||0)*(+rp.com||0)/100;comRep[rp.nome]=(comRep[rp.nome]||0)+c}
+ const q=recBusca.trim().toLowerCase();
+ let lista=recFiltro==='atrasados'?atr:recFiltro==='hoje'?hoje:recFiltro==='semana'?sem:recFiltro==='pagos'?l.filter(x=>x.status==='pago'):recFiltro==='todos'?l:recFiltro==='cheques'?l.filter(x=>x.forma==='cheque'):ab;
+ if(q)lista=lista.filter(x=>[x.cliente,x.numero,x.obs,x.cheque?.numero,x.cheque?.emitente].join(' ').toLowerCase().includes(q));
+ lista=lista.slice().sort((a,b)=>recFiltro==='pagos'?(b.pagoEm||'').localeCompare(a.pagoEm||''):(a.venc||'').localeCompare(b.venc||''));
+ const sit=x=>x.status==='pago'?`<span class="pill" style="background:var(--ok,#22c55e);color:#0e0e0f">Recebido ${dBR(x.pagoEm)}</span>`:recAtraso(x)?`<span class="pill" style="background:#ef4444;color:#fff">${recDias(x)} dia(s) em atraso</span>`:x.venc===h?'<span class="pill">Vence hoje</span>':'<span class="mut">A vencer</span>';
+ const det=x=>x.forma==='cheque'&&x.cheque?`<small>Cheque ${esc(x.cheque.numero||'')} ${esc(x.cheque.banco||'')} · ${CHQ_SIT[x.cheque.sit||'mao']}</small>`:x.forma?.startsWith('cartao')&&x.taxa?`<small>taxa ${nf(x.taxa,2)}% · líquido ${brl((+x.valor||0)*(1-(+x.taxa||0)/100))}</small>`:'';
+ const linhas=lista.map(x=>`<tr${x.forma==='cheque'&&x.cheque?.sit==='devolvido'?' style="background:rgba(239,68,68,.12)"':''}><td>${dBR(x.venc)}</td><td>${esc(x.cliente||'—')}<small>${x.numero?'Pedido #'+esc(x.numero):'Avulso'}${x.parcelas>1?` · parcela ${x.parcela}/${x.parcelas}`:''}</small></td><td>${REC_FORMA[x.forma]||'—'}${det(x)}</td><td class="n">${brl(x.valor)}${x.status==='pago'&&Math.abs((+x.recebido||0)-(+x.valor||0))>.004?`<small>recebido ${brl(x.recebido)}</small>`:''}</td><td>${sit(x)}</td>
+ <td>${ed?(x.status==='pago'?`<button class="sm" onclick="recEstorna('${x.id}')">Estornar</button>`:`<button class="sm pri" onclick="recBaixa('${x.id}')">Receber</button><button class="sm" onclick="fRec('${x.id}')">Editar</button>`):''}</td></tr>`).join('');
+ const sem2=recPedSem();
+ return `<div class="fin-g">${card('Em atraso',soma(atr),atr.length+' parcela(s)',atr.length?'#ef4444':'','atrasados')}${card('Vence hoje',soma(hoje),hoje.length+' parcela(s)','','hoje')}${card('Próximos 7 dias',soma(sem),sem.length+' parcela(s)','','semana')}${card('Total a receber',soma(ab),ab.length+' parcela(s) em aberto','','abertos')}${card('Recebido no mês',recMes,'clique para ver os recebidos','var(--ok,#22c55e)','pagos')}</div>
+ ${sem2.length&&ed?`<div class="alert" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span><b>${sem2.length} pedido(s) aprovado(s) ainda sem parcelas:</b> ${sem2.slice(0,4).map(o=>`#${esc(o.numero)} ${esc(o.cliente||'')}`).join(' · ')}${sem2.length>4?'…':''}</span><button class="sm pri" onclick="recGerar('${sem2[0].id}')">Lançar parcelas do #${esc(sem2[0].numero)}</button></div>`:''}
+ ${devL.length?`<div class="fin-c" style="margin:0 0 16px;border-color:#ef4444"><b>Lojas com pagamento atrasado</b>${devL.map(([c,v])=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line,#333)"><span>${esc(c)} <small style="display:inline;color:var(--mut)">${v.n} parcela(s) · até ${v.d} dia(s)</small></span><b style="color:#ef4444">${brl(v.v)}</b></div>`).join('')}<small style="margin-top:6px">Quando essas lojas fizerem pedido novo, o app avisa antes de aprovar.</small></div>`:''}
+ <div class="bar" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center"><div style="display:flex;gap:6px;flex-wrap:wrap">${[['abertos','Em aberto'],['atrasados','Atrasados'],['pagos','Recebidos'],['cheques','Cheques'],['todos','Todos']].map(([k,t])=>`<button class="sm" aria-pressed="${recFiltro===k}" onclick="recFiltro='${k}';render()"${recFiltro===k?' style="background:var(--fill,#f97316);color:#0e0e0f"':''}>${t}</button>`).join('')}
+ <input type="search" placeholder="Buscar loja, pedido, cheque…" value="${esc(recBusca)}" oninput="recBusca=this.value;clearTimeout(window._rb);window._rb=setTimeout(()=>{render();const i=document.querySelector('#fin input[type=search]');i&&(i.focus(),i.setSelectionRange(i.value.length,i.value.length))},350)" style="min-width:220px"></div>
+ ${ed?'<button class="pri" onclick="fRec()">+ Conta a receber avulsa</button>':''}</div>
+ <div class="tw"><table><tr><th>Vencimento</th><th>Cliente</th><th>Forma</th><th class="n">Valor</th><th>Situação</th><th></th></tr>${linhas||`<tr><td colspan="6" class="empty">${l.length?'Nada neste filtro.':'Nenhuma conta a receber ainda. Lance as parcelas dos pedidos aprovados ou uma conta avulsa.'}</td></tr>`}</table></div>
+ ${Object.keys(comRep).length?`<div class="fin-c" style="margin-top:16px"><b>Comissão liberada (sobre o que as lojas já pagaram)</b>${Object.entries(comRep).map(([n,v])=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#333)"><span>${esc(n)}</span><b>${brl(v)}</b></div>`).join('')}<small style="margin-top:6px">Paga comissão só do que entrou: parcela atrasada ou cheque devolvido não gera comissão.</small></div>`:''}`}
+// lançar parcelas de um pedido
+function recGerar(pedId){const o=S.pedidos.find(x=>x.id===pedId);if(!o)return;
+ const tot=pedTotal(o),forma=o.pag==='cheque'?'cheque':o.pag==='boleto'?'boleto':o.pag==='transferencia'?'transferencia':'pix',parc=['boleto','cheque'].includes(forma)?3:1;
+ const contas=finDe('conta').filter(c=>c.ativa!==false);
+ modal(`Parcelas do pedido #${esc(o.numero)} · ${esc(o.cliente||'')}`,`<p>Total do pedido: <b>${brl(tot)}</b></p>
+ <div class="g2"><label>Forma<select name="forma" onchange="recPrev(this.form)">${Object.entries(REC_FORMA).map(([k,l])=>`<option value="${k}"${k===forma?' selected':''}>${l}</option>`).join('')}</select></label>
+ <label>Parcelas<input name="n" type="number" min="1" max="24" value="${parc}" oninput="recPrev(this.form)"></label></div>
+ <div class="g2"><label>1º vencimento<input name="v1" type="date" value="${somaDias(hojeISO(),parc>1?30:0)}" oninput="recPrev(this.form)"></label><label>Intervalo (dias)<input name="int" type="number" min="1" value="30" oninput="recPrev(this.form)"></label></div>
+ <div class="g2"><label>Taxa do cartão (%)<input name="taxa" type="number" step="0.01" min="0" value="" placeholder="só para cartão" oninput="recPrev(this.form)"></label><label>Conta que recebe<select name="contaId"><option value="">—</option>${contas.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select></label></div>
+ <input type="hidden" name="tot" value="${tot}"><div id="rec-prev" class="tw" style="margin-top:8px"></div>`,
+ async f=>{const ps=recParcelas(f);const fp=finDe('receber').some(x=>x.pedidoId===o.id);if(fp)throw new Error('Este pedido já tem parcelas lançadas.');
+  for(const pp of ps)await db.collection('fin').add({tipo:'receber',status:'aberto',pedidoId:o.id,numero:o.numero,cliente:o.cliente||'',repId:o.repId||'',forma:f.forma,taxa:+f.taxa||0,contaId:f.contaId||'',criadoEm:new Date().toISOString(),...pp})});
+ recPrev($('#dlg form'))}
+// divide em centavos: a diferença do arredondamento vai na 1ª parcela
+function recParcelas(f){const n=Math.max(1,Math.min(24,+f.n.value||+f.n||1)),tot=Math.round((+(f.tot.value??f.tot))*100),base=Math.floor(tot/n),v1=f.v1.value??f.v1,it=+(f.int.value??f.int)||30;
+ return Array.from({length:n},(_,i)=>({parcela:i+1,parcelas:n,valor:(base+(i===0?tot-base*n:0))/100,venc:somaDias(v1,i*it)}))}
+function recPrev(f){const el=f.querySelector('#rec-prev');if(!el)return;const ps=recParcelas(f.elements),tx=+f.elements.taxa.value||0;
+ el.innerHTML=`<table><tr><th>Parcela</th><th>Vencimento</th><th class="n">Valor</th>${tx?'<th class="n">Líquido</th>':''}</tr>${ps.map(p=>`<tr><td>${p.parcela}/${p.parcelas}</td><td>${dBR(p.venc)}</td><td class="n">${brl(p.valor)}</td>${tx?`<td class="n">${brl(p.valor*(1-tx/100))}</td>`:''}</tr>`).join('')}</table>`}
+// conta avulsa ou edição (inclui dados do cheque)
+function fRec(id){const x=id?finDe('receber').find(r=>r.id===id)||{}:{forma:'pix',venc:hojeISO()},c=x.cheque||{};
+ const cats=finDe('categoria').filter(k=>k.natureza==='receita'),contas=finDe('conta').filter(k=>k.ativa!==false);
+ modal(id?'Editar conta a receber':'Conta a receber avulsa',`<div class="g2"><label>Cliente<input name="cliente" required list="rec-cli" value="${esc(x.cliente)}"></label><label>Valor (R$)<input name="valor" type="number" step="0.01" min="0.01" required value="${x.valor??''}"></label></div>
+ <datalist id="rec-cli">${[...new Set([...S.cadastros.map(k=>k.store_name).filter(Boolean),...S.pedidos.map(o=>o.cliente).filter(Boolean)])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <div class="g2"><label>Vencimento<input name="venc" type="date" required value="${esc(x.venc)}"></label><label>Forma<select name="forma" onchange="this.form.querySelector('#rec-chq').hidden=this.value!=='cheque'">${Object.entries(REC_FORMA).map(([k,l])=>`<option value="${k}"${x.forma===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
+ <div class="g2"><label>Categoria<select name="catId"><option value="">—</option>${cats.map(k=>`<option value="${k.id}"${x.catId===k.id?' selected':''}>${esc(k.nome)}</option>`).join('')}</select></label><label>Conta que recebe<select name="contaId"><option value="">—</option>${contas.map(k=>`<option value="${k.id}"${x.contaId===k.id?' selected':''}>${esc(k.nome)}</option>`).join('')}</select></label></div>
+ <label>Taxa do cartão (%)<input name="taxa" type="number" step="0.01" min="0" value="${x.taxa||''}"></label>
+ <fieldset id="rec-chq"${x.forma==='cheque'?'':' hidden'}><legend>Cheque</legend><div class="g2"><label>Número<input name="chNum" value="${esc(c.numero)}"></label><label>Banco<input name="chBanco" value="${esc(c.banco)}"></label></div>
+ <div class="g2"><label>Emitente<input name="chEmit" value="${esc(c.emitente)}"></label><label>Situação<select name="chSit">${Object.entries(CHQ_SIT).map(([k,l])=>`<option value="${k}"${(c.sit||'mao')===k?' selected':''}>${l}</option>`).join('')}</select></label></div></fieldset>
+ <label>Observação<input name="obs" value="${esc(x.obs)}"></label>`,
+ async f=>{const d={...x,tipo:'receber',status:x.status||'aberto',cliente:f.cliente.trim(),valor:+f.valor,venc:f.venc,forma:f.forma,catId:f.catId||'',contaId:f.contaId||'',taxa:+f.taxa||0,obs:(f.obs||'').trim()};
+  if(f.forma==='cheque')d.cheque={numero:(f.chNum||'').trim(),banco:(f.chBanco||'').trim(),emitente:(f.chEmit||'').trim(),sit:f.chSit};else delete d.cheque;
+  // cheque devolvido volta a ficar em aberto (e sem comissão)
+  if(d.cheque?.sit==='devolvido'&&d.status==='pago'){d.status='aberto';delete d.pagoEm;delete d.recebido}
+  delete d.id;if(!id){d.parcela=1;d.parcelas=1;d.criadoEm=new Date().toISOString()}id?await db.doc('fin/'+id).set(d):await db.collection('fin').add(d)})}
+function recBaixa(id){const x=finDe('receber').find(r=>r.id===id);if(!x)return;const contas=finDe('conta').filter(k=>k.ativa!==false);
+ const liq=x.forma?.startsWith('cartao')&&x.taxa?Math.round((+x.valor||0)*(1-(+x.taxa||0)/100)*100)/100:+x.valor||0;
+ modal(`Receber · ${esc(x.cliente||'')}`,`<p>${x.numero?'Pedido #'+esc(x.numero)+' · ':''}${x.parcelas>1?`parcela ${x.parcela}/${x.parcelas} · `:''}vencimento ${dBR(x.venc)} · <b>${brl(x.valor)}</b>${recAtraso(x)?` · <b style="color:#ef4444">${recDias(x)} dia(s) de atraso</b>`:''}</p>
+ <div class="g2"><label>Data do recebimento<input name="pagoEm" type="date" required value="${hojeISO()}"></label><label>Conta<select name="contaId" required><option value="">— escolha —</option>${contas.map(k=>`<option value="${k.id}"${x.contaId===k.id?' selected':''}>${esc(k.nome)}</option>`).join('')}</select></label></div>
+ <div class="g2"><label>Juros / multa (R$)<input name="juros" type="number" step="0.01" min="0" value="0"></label><label>Desconto (R$)<input name="descv" type="number" step="0.01" min="0" value="0"></label></div>
+ <label>Valor que entrou na conta (R$)<input name="recebido" type="number" step="0.01" min="0" required value="${liq}"></label>
+ ${x.forma?.startsWith('cartao')&&x.taxa?`<small>Cartão: já descontada a taxa de ${nf(x.taxa,2)}%.</small>`:''}${!contas.length?'<div class="alert">Cadastre uma conta em "Contas e caixa" antes.</div>':''}`,
+ async f=>{const d={...x,status:'pago',pagoEm:f.pagoEm,contaId:f.contaId,juros:+f.juros||0,descv:+f.descv||0,recebido:+f.recebido||0};if(d.cheque&&d.cheque.sit==='mao')d.cheque={...d.cheque,sit:'compensado'};delete d.id;await db.doc('fin/'+id).set(d)})}
+async function recEstorna(id){const x=finDe('receber').find(r=>r.id===id);if(!x||!await confirma('Desfazer o recebimento de '+brl(x.recebido)+' de '+(x.cliente||'')+'? A parcela volta para em aberto.'))return;
+ const d={...x,status:'aberto'};for(const k of ['id','pagoEm','recebido','juros','descv'])delete d[k];await db.doc('fin/'+id).set(d)}
 function finMei(ed){
  const c=finCfg(),ano=new Date().getFullYear(),r=meiResumo(ano),pct=r.lim?r.fat/r.lim*100:0,pctC=r.lim?(r.fat+r.cart)/r.lim*100:0;
  const mesAt=new Date().getMonth()+1,media=r.fat/mesAt,proj=media*12,teto=r.lim*1.2;
@@ -1529,12 +1615,12 @@ function empLogo(inp){const fl=inp.files?.[0];if(!fl)return;const im=new Image()
  const u=cv.toDataURL('image/png');inp.form.elements.logo.value=u;const pv=document.getElementById('emp-logo');pv.src=u;pv.style.display='block';URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(fl)}
 function finContas(ed){
  const l=finDe('conta').sort((a,b)=>(b.ativa!==false)-(a.ativa!==false)||(a.nome||'').localeCompare(b.nome||''));
- const tot=l.filter(x=>x.ativa!==false).reduce((a,x)=>a+(+x.saldoInicial||0),0);
+ const tot=l.filter(x=>x.ativa!==false).reduce((a,x)=>a+contaSaldo(x),0);
  return `<div class="bar end">${ed?'<button class="pri" onclick="fConta()">+ Nova conta</button>':''}</div>
- <div class="tw"><table><tr><th>Conta</th><th>Tipo</th><th>Banco / agência / conta</th><th class="n">Saldo inicial</th><th>Em</th><th></th></tr>
- ${l.map(x=>`<tr${x.ativa===false?' style="opacity:.55"':''}><td>${esc(x.nome)}${x.ativa===false?' <small>(desativada)</small>':''}</td><td>${FIN_TIPOCONTA[x.tipoConta]||'—'}</td><td>${esc([x.banco,x.agencia&&'ag. '+x.agencia,x.numero&&'c/c '+x.numero].filter(Boolean).join(' · ')||'—')}</td><td class="n">${brl(x.saldoInicial)}</td><td>${x.dataSaldo?esc(x.dataSaldo.split('-').reverse().join('/')):'—'}</td><td>${ed?`<button class="sm" onclick="fConta('${x.id}')">Editar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Cadastre as contas da empresa: banco, conta Pix, caixa em dinheiro e maquininha.</td></tr>'}
- ${l.length?`<tr><td colspan="3"><b>Total das contas ativas</b></td><td class="n"><b>${brl(tot)}</b></td><td colspan="2"></td></tr>`:''}</table></div>
- <p class="mut" style="font-size:13px">O saldo vai se movimentar sozinho quando entrarem as contas a receber e a pagar (próximas etapas). Use contas só da empresa: misturar com a conta pessoal é o erro mais comum do MEI.</p>`}
+ <div class="tw"><table><tr><th>Conta</th><th>Tipo</th><th>Banco / agência / conta</th><th class="n">Saldo inicial</th><th>Em</th><th class="n">Saldo atual</th><th></th></tr>
+ ${l.map(x=>`<tr${x.ativa===false?' style="opacity:.55"':''}><td>${esc(x.nome)}${x.ativa===false?' <small>(desativada)</small>':''}</td><td>${FIN_TIPOCONTA[x.tipoConta]||'—'}</td><td>${esc([x.banco,x.agencia&&'ag. '+x.agencia,x.numero&&'c/c '+x.numero].filter(Boolean).join(' · ')||'—')}</td><td class="n">${brl(x.saldoInicial)}</td><td>${x.dataSaldo?esc(x.dataSaldo.split('-').reverse().join('/')):'—'}</td><td class="n"><b>${brl(contaSaldo(x))}</b></td><td>${ed?`<button class="sm" onclick="fConta('${x.id}')">Editar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Cadastre as contas da empresa: banco, conta Pix, caixa em dinheiro e maquininha.</td></tr>'}
+ ${l.length?`<tr><td colspan="5"><b>Saldo atual das contas ativas</b></td><td class="n"><b>${brl(tot)}</b></td><td></td></tr>`:''}</table></div>
+ <p class="mut" style="font-size:13px">O saldo atual soma o saldo inicial e os recebimentos lançados na conta depois da data do saldo (as contas a pagar entram na próxima etapa). Use contas só da empresa: misturar com a conta pessoal é o erro mais comum do MEI.</p>`}
 function fConta(id){const x=id?finDe('conta').find(c=>c.id===id)||{}:{};
  modal(id?'Editar conta':'Nova conta',`<label>Nome<input name="nome" required placeholder="Ex.: Nubank PJ, Caixa da loja" value="${esc(x.nome)}"></label>
  <label>Tipo<select name="tipoConta">${Object.entries(FIN_TIPOCONTA).map(([k,l])=>`<option value="${k}"${x.tipoConta===k?' selected':''}>${l}</option>`).join('')}</select></label>
@@ -2818,6 +2904,7 @@ const abrirOrdem=id=>{const u='corte.html?id='+encodeURIComponent(id);if(!window
 async function aprovarPed(id){
 if(!pode('pedidos')||!pode('moldes')){aviso('Aprovar exige Mexer em Pedidos e em Moldes e ordens de corte.');return}
 const o=S.pedidos.find(x=>x.id===id);if(!o)return;
+{const atr=(S.fin||[]).filter(x=>x.tipo==='receber'&&x.status==='aberto'&&x.cliente===o.cliente&&x.venc<hojeISO());if(atr.length&&!await confirma(`${o.cliente} tem ${atr.length} parcela(s) em atraso, somando ${brl(atr.reduce((a,x)=>a+(+x.valor||0),0))}. Aprovar mesmo assim?`))return}
 // linha com qtd 0 não bloqueia a aprovação nem entra na ordem
 const ped={...o,itens:(o.itens||[]).filter(i=>+i.qtd>0)};
 const sem=MoldeOrdem.semMolde(ped,S.produtos);
