@@ -1431,8 +1431,12 @@ const FIN_CAT_PADRAO=[['receita','Vendas','Venda de produtos (atacado)'],['recei
 ['despesa','Administrativas','Aluguel'],['despesa','Administrativas','Energia, água e internet'],['despesa','Administrativas','Contador'],['despesa','Administrativas','Sistemas e assinaturas'],
 ['despesa','Pessoal','Salário do funcionário'],['despesa','Pessoal','FGTS e INSS do funcionário'],
 ['despesa','Impostos','DAS do MEI'],['despesa','Retiradas do dono','Pró-labore / retirada do dono'],['despesa','Investimentos','Máquinas e equipamentos']];
-// limite anual do MEI: R$ 81.000; no ano de abertura é proporcional (R$ 6.750 por mês, contando o mês de abertura)
-function meiLimite(ano){const c=finCfg(),base=+c.limite||81000,a=String(c.abertura||'');
+// limite anual do MEI (LC 123/2006 art. 18-A, alterado pela LC 238/2026): R$ 81 mil até 2026, R$ 110 mil em 2027, R$ 140 mil de 2028 em diante.
+// No ano de abertura é proporcional (limite/12 por mês, contando o mês de abertura inteiro). Config 'limite' só substitui se a lei mudar de novo.
+const meiLimiteLei=ano=>ano>=2028?140000:ano===2027?110000:81000;
+// DAS de 2026 (5% do salário mínimo de R$ 1.621 = R$ 81,05 de INSS + R$ 1 de ICMS e/ou R$ 5 de ISS)
+const DAS_2026={industria:82.05,comercio:82.05,servicos:86.05,misto:87.05};
+function meiLimite(ano){const c=finCfg(),base=+c.limite||meiLimiteLei(ano),a=String(c.abertura||'');
  if(a.slice(0,4)===String(ano)){const m=+a.slice(5,7)||1;return base/12*(13-m)}return base}
 const FIN_FATURADO=['Faturado','Enviado','Entregue'],FIN_CARTEIRA=['Pendente','Aprovado','Em corte'];
 function meiResumo(ano){
@@ -1449,8 +1453,8 @@ function finMei(ed){
  const c=finCfg(),ano=new Date().getFullYear(),r=meiResumo(ano),pct=r.lim?r.fat/r.lim*100:0,pctC=r.lim?(r.fat+r.cart)/r.lim*100:0;
  const mesAt=new Date().getMonth()+1,media=r.fat/mesAt,proj=media*12,teto=r.lim*1.2;
  const cls=pct>=90?'al':pct>=70?'at':'';
- const alerta=r.fat>teto?`<div class="alert err"><b>Passou mais de 20% do limite.</b> O MEI é desenquadrado desde janeiro e paga os impostos como microempresa. Fale com o contador agora.</div>`
-  :r.fat>r.lim?`<div class="alert err"><b>Passou o limite do MEI</b> (até 20% a mais). Paga um DAS complementar sobre o excesso e vira microempresa em janeiro. Fale com o contador.</div>`
+ const alerta=r.fat>teto?`<div class="alert err"><b>Passou mais de 20% do limite.</b> O MEI é desenquadrado desde janeiro (ou desde a abertura) e paga os impostos como microempresa, com multa e juros. A comunicação no Portal do Simples vai até o último dia útil do mês seguinte ao excesso. Fale com o contador agora.</div>`
+  :r.fat>r.lim?`<div class="alert err"><b>Passou o limite do MEI</b> (até 20% a mais). Continua MEI até dezembro, paga os impostos do Simples sobre o valor que passou (guia própria) e vira microempresa em 1º de janeiro. Comunique no Portal do Simples até o último dia útil do mês seguinte. Fale com o contador.</div>`
   :pct>=90?`<div class="alert err">Faltam só <b>${brl(r.lim-r.fat)}</b> para o limite do MEI neste ano.</div>`
   :pct>=70?`<div class="alert">Já foram ${nf(pct,0)}% do limite do MEI. Acompanhe com o contador.</div>`:'';
  const mx=Math.max(1,...r.meses,r.lim/12);
@@ -1464,17 +1468,17 @@ function finMei(ed){
  <div class="fin-c"><small>Média por mês</small><div class="v">${brl(media)}</div><small>limite médio: ${brl(r.lim/12)}/mês</small></div>
  <div class="fin-c"><small>Projeção para o ano</small><div class="v" style="color:${proj>r.lim?'#ef4444':'inherit'}">${brl(proj)}</div><small>${proj>r.lim?'no ritmo atual passa do limite':'no ritmo atual fica dentro do limite'}</small></div>
  <div class="fin-c"><small>Teto com tolerância de 20%</small><div class="v">${brl(teto)}</div><small>acima disso o desenquadramento é retroativo</small></div>
- <div class="fin-c"><small>DAS do MEI</small><div class="v">${c.das?brl(c.das):'—'}</div><small>vence todo dia 20 · ${c.cnpj?'CNPJ '+esc(c.cnpj):'informe o CNPJ em Configurar'}</small></div></div>
+ <div class="fin-c"><small>DAS do MEI</small><div class="v">${brl(c.das||DAS_2026[c.atividade||'industria'])}</div><small>vence todo dia 20 · ${c.cnpj?'CNPJ '+esc(c.cnpj):'informe o CNPJ em Configurar'}</small></div></div>
  <div class="fin-c"><small>Faturamento por mês em ${ano}</small><div style="display:flex;gap:4px;height:190px;align-items:stretch;margin-top:10px">${barras}</div></div>
  <p class="mut" style="font-size:13px;margin-top:10px">A conta usa a data e o valor dos pedidos. Vendas fora do app (sem pedido) entram nas próximas etapas, com os lançamentos do caixa.</p>`}
 function fMei(){const c=finCfg();
  modal('Configurar MEI',`<section class="vit-sec"><h4><span>1</span>Empresa</h4>
  <div class="g2"><label>CNPJ<input name="cnpj" inputmode="numeric" value="${esc(c.cnpj)}"></label><label>Data de abertura<input name="abertura" type="date" value="${esc(c.abertura)}"></label></div>
  <label>Atividade<select name="atividade">${[['industria','Indústria (confecção) — INSS + ICMS'],['comercio','Comércio — INSS + ICMS'],['servicos','Serviços — INSS + ISS'],['misto','Comércio/indústria e serviços']].map(([k,l])=>`<option value="${k}"${(c.atividade||'industria')===k?' selected':''}>${l}</option>`).join('')}</select></label></section>
- <section class="vit-sec"><h4><span>2</span>Valores</h4><div class="g2"><label>Limite anual (R$)<input name="limite" type="number" step="0.01" min="0" value="${c.limite||81000}"></label>
- <label>DAS mensal (R$)<input name="das" type="number" step="0.01" min="0" value="${c.das||''}" placeholder="valor do boleto do mês"></label></div>
- <small>O limite muda só se a lei mudar. O DAS está no boleto (PGMEI) e sobe com o salário mínimo todo ano.</small></section>`,
- async f=>{await db.doc('fin/mei').set({...finCfg(),tipo:'config',cnpj:(f.cnpj||'').trim(),abertura:f.abertura||'',atividade:f.atividade,limite:+f.limite||81000,das:+f.das||0})})}
+ <section class="vit-sec"><h4><span>2</span>Valores</h4><div class="g2"><label>Limite anual (R$)<input name="limite" type="number" step="0.01" min="0" value="${c.limite||''}" placeholder="pela lei: ${brl(meiLimiteLei(new Date().getFullYear()))}"></label>
+ <label>DAS mensal (R$)<input name="das" type="number" step="0.01" min="0" value="${c.das||''}" placeholder="2026: ${brl(DAS_2026[c.atividade||'industria'])}"></label></div>
+ <small>Deixe em branco para usar o da lei: limite de R$ 81 mil em 2026, R$ 110 mil em 2027 e R$ 140 mil a partir de 2028 (LC 238/2026). O DAS em branco usa o valor de 2026 da atividade; ele sobe todo ano com o salário mínimo, confira no boleto (PGMEI).</small></section>`,
+ async f=>{await db.doc('fin/mei').set({...finCfg(),tipo:'config',cnpj:(f.cnpj||'').trim(),abertura:f.abertura||'',atividade:f.atividade,limite:+f.limite||0,das:+f.das||0})})}
 function finContas(ed){
  const l=finDe('conta').sort((a,b)=>(b.ativa!==false)-(a.ativa!==false)||(a.nome||'').localeCompare(b.nome||''));
  const tot=l.filter(x=>x.ativa!==false).reduce((a,x)=>a+(+x.saldoInicial||0),0);
