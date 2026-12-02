@@ -1,3 +1,28 @@
+# Andamento do app OUTLINE (atualizado em 02/12/2026)
+
+Arquivo de continuidade: ler isto antes de retomar. Tudo abaixo está publicado (main) e no Supabase.
+
+## Resumo do estado atual
+
+- **Vitrine pública:** 9 refs do catálogo 26/27 (Ergonomic Flex 1010/1020/1030, Techno Light 4010/4020/5060, Malha Active 5010/5040/5070). Cartões e página do modelo abrem na foto do short; fotos com modelo, short e bolsos nas miniaturas. 5050 (tactel pesado) fora da vitrine e exclusivo do Uberdan.
+- **Cores padrão:** Preto, Marinho, Chumbo, Verde militar (outras só com estoque).
+- **Login:** lista de nomes para lojista/representante (caixa de seleção); admin digita e-mail. "Esqueci minha senha" com código por e-mail (Gmail). "Quero me cadastrar" com campos do cadastro do admin; lojista obrigado a ter representante; admin recebe e-mail a cada cadastro.
+- **Senhas:** mínimo 10, maiúscula, minúscula, número (Supabase + app); senha inicial forte gerada na ativação.
+- **Painéis:** admin (meta do mês, atrasados, parados, estoque baixo, modelos mais pedidos, comissões com Já pago/A pagar), representante e "Meu resumo" do lojista.
+- **Pedidos:** PDF, WhatsApp (compartilha PDF no celular) e e-mail com PDF automático ao criar (enviar-pedido). Banco força pedido de não-admin como Pendente e com preço do cadastro (pedido-seguro).
+- **Funções no Supabase:** gerenciar-acesso, recuperar-senha, novo-cadastro, enviar-pedido, ler-pedido, gerenciar-administradores. Temporárias desativadas (410): carga-fotos, teste-acesso (podem ser apagadas no painel).
+- **SQL aplicado:** ver docs/sql/ (cada arquivo diz o que faz e como desfazer).
+
+## Pendências do dono
+
+- Preço e consumo das refs novas sem preço: 1020, 1030, 4010, 4020, 5040 (até isso ficam fora do catálogo e dos pedidos).
+- Rendimento da Malha Active (era calculado com 170 g/m², tecido é 140).
+- E-mail de 2 lojistas que estão sem e-mail no cadastro.
+- Tabela de medidas e modelagem na página de cada modelo.
+- Ideia futura: WhatsApp automático (API paga), separar vitrine do app.
+
+---
+
 # Andamento da vitrine (parada em 29/11/2026)
 
 Arquivo de continuidade: ler isto antes de retomar o trabalho na vitrine.
