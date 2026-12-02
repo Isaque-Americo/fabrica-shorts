@@ -1421,7 +1421,7 @@ async function delPago(id,pid){if(!confirm('Desfazer este pagamento? Ele volta a
 const d={...atual};delete d.id;d.pagos=(atual.pagos||[]).filter(p=>p.id!==pid);try{await db.doc('reps/'+id).set(d);dlg.close();aviso('Pagamento desfeito.')}catch(e){aviso(e.message)}}
 
 // ===== FINANCEIRO (etapa 1: limite do MEI, contas bancárias e categorias). Tudo na coleção 'fin', separado por data.tipo =====
-let finAba='receber',recFiltro='abertos',recBusca='';
+let finAba='receber',recFiltro='abertos',recBusca='',pagFiltro='todos',pagBusca='',pagAno=new Date().getFullYear(),pagMes=new Date().toLocaleDateString('sv').slice(0,7),pagIni='',pagFim='';
 const finDe=t=>(S.fin||[]).filter(x=>x.tipo===t);
 const finCfg=()=>(S.fin||[]).find(x=>x.id==='mei')||{};
 const FIN_TIPOCONTA={corrente:'Conta corrente',poupanca:'Poupança',caixa:'Caixa (dinheiro)',pagamento:'Conta de pagamento / Pix',cartao:'Maquininha de cartão'};
@@ -1446,9 +1446,9 @@ function meiResumo(ano){
  const meses=Array.from({length:12},(_,i)=>doAno.filter(o=>FIN_FATURADO.includes(o.status)&&+String(o.data).slice(5,7)===i+1).reduce((a,o)=>a+pedTotal(o),0));
  return {fat,cart,meses,lim:meiLimite(ano)}}
 function financeiro(){
- const ed=pode('financeiro'),ab=[['receber','A receber'],['mei','Limite do MEI'],['empresa','Dados da empresa'],['contas','Contas e caixa'],['cats','Categorias']];
+ const ed=pode('financeiro'),ab=[['receber','A receber'],['pagar','A pagar'],['mei','Limite do MEI'],['empresa','Dados da empresa'],['contas','Contas e caixa'],['cats','Categorias']];
  const tabs=`<div class="fin-tabs" role="group" aria-label="Seções do financeiro">${ab.map(([k,l])=>`<button class="sm" aria-pressed="${finAba===k}" onclick="finAba='${k}';render()">${l}</button>`).join('')}</div>`;
- return `<div id="fin">${tabs}${({receber:finReceber,mei:finMei,empresa:finEmpresa,contas:finContas,cats:finCats})[finAba](ed)}</div>`}
+ return `<div id="fin">${tabs}${({receber:finReceber,pagar:finPagar,mei:finMei,empresa:finEmpresa,contas:finContas,cats:finCats})[finAba](ed)}</div>`}
 
 // ===== CONTAS A RECEBER (fin, tipo 'receber'): uma linha por parcela =====
 const hojeISO=()=>new Date().toLocaleDateString('sv');
@@ -1460,7 +1460,8 @@ const recDe=()=>finDe('receber').filter(x=>x.status!=='cancelado');
 const recAtraso=x=>x.status==='aberto'&&x.venc<hojeISO();
 const recDias=x=>Math.round((new Date(hojeISO())-new Date(x.venc))/864e5);
 // saldo da conta = saldo inicial + recebido nela depois da data do saldo
-function contaSaldo(c){return (+c.saldoInicial||0)+recDe().filter(x=>x.status==='pago'&&x.contaId===c.id&&(!c.dataSaldo||(x.pagoEm||'')>=c.dataSaldo)).reduce((a,x)=>a+(+x.recebido||0),0)}
+function contaSaldo(c){const dep=x=>x.status==='pago'&&x.contaId===c.id&&(!c.dataSaldo||(x.pagoEm||'')>=c.dataSaldo);
+ return (+c.saldoInicial||0)+recDe().filter(dep).reduce((a,x)=>a+(+x.recebido||0),0)-pagDe().filter(dep).reduce((a,x)=>a+(+x.pago||0),0)}
 // pedidos aprovados (ou adiante) que ainda não viraram parcelas
 const recPedSem=()=>S.pedidos.filter(o=>['Aprovado','Em corte','Faturado','Enviado','Entregue'].includes(o.status)&&!finDe('receber').some(x=>x.pedidoId===o.id));
 function finReceber(ed){
@@ -1557,6 +1558,146 @@ function recBaixa(id){const x=finDe('receber').find(r=>r.id===id);if(!x)return;c
  async f=>{const d={...x,status:'pago',pagoEm:f.pagoEm,contaId:f.contaId,juros:+f.juros||0,descv:+f.descv||0,recebido:+f.recebido||0};if(d.cheque&&d.cheque.sit==='mao')d.cheque={...d.cheque,sit:'compensado'};delete d.id;await db.doc('fin/'+id).set(d)})}
 async function recEstorna(id){const x=finDe('receber').find(r=>r.id===id);if(!x||!await confirma('Desfazer o recebimento de '+brl(x.recebido)+' de '+(x.cliente||'')+'? A parcela volta para em aberto.'))return;
  const d={...x,status:'aberto'};for(const k of ['id','pagoEm','recebido','juros','descv'])delete d[k];await db.doc('fin/'+id).set(d)}
+
+// ===== CONTAS A PAGAR (fin, tipo 'pagar'): uma linha por vencimento =====
+const PAG_FORMA={boleto:'Boleto',pix:'Pix',transferencia:'Transferência',debito_auto:'Débito automático',cartao:'Cartão',dinheiro:'Dinheiro',cheque:'Cheque'};
+const pagDe=()=>finDe('pagar').filter(x=>x.status!=='cancelado');
+const pagAtraso=x=>x.status==='aberto'&&x.venc<hojeISO();
+const catNome=id=>finDe('categoria').find(k=>k.id===id)?.nome||'';
+function finPagar(ed){
+ const h=hojeISO(),l=pagDe(),ab=l.filter(x=>x.status==='aberto'),mes=h.slice(0,7),soma=a=>a.reduce((t,x)=>t+(+x.valor||0),0);
+ const atr=ab.filter(pagAtraso),hoje=ab.filter(x=>x.venc===h),sem=ab.filter(x=>x.venc>h&&x.venc<=somaDias(h,7)),doMes=ab.filter(x=>(x.venc||'').startsWith(mes));
+ const pagoMes=l.filter(x=>x.status==='pago'&&(x.pagoEm||'').startsWith(mes)).reduce((t,x)=>t+(+x.pago||0),0);
+ const card=(t,v,sub,cor,f)=>`<button class="fin-c" style="text-align:left;cursor:pointer;font:inherit;color:inherit${pagFiltro===f?';outline:2px solid var(--fill,#f97316)':''}" onclick="pagFiltro='${f}';pagMes='';pagIni='';pagFim='';render()"><small>${t}</small><div class="v"${cor?` style="color:${cor}"`:''}>${brl(v)}</div><small>${sub}</small></button>`;
+ const q=pagBusca.trim().toLowerCase();
+ let lista=pagFiltro==='atrasados'?atr:pagFiltro==='hoje'?hoje:pagFiltro==='semana'?sem:pagFiltro==='mes'?doMes:pagFiltro==='pagos'?l.filter(x=>x.status==='pago'):pagFiltro==='todos'?l:ab;
+ if(q)lista=lista.filter(x=>[x.fornecedor,x.desc,catNome(x.catId),x.doc].join(' ').toLowerCase().includes(q));
+ if(pagMes)lista=lista.filter(x=>(x.venc||'').startsWith(pagMes));
+ if(pagIni)lista=lista.filter(x=>(x.venc||'')>=pagIni);if(pagFim)lista=lista.filter(x=>(x.venc||'')<=pagFim);
+ lista=lista.slice().sort((a,b)=>pagFiltro==='pagos'?(b.pagoEm||'').localeCompare(a.pagoEm||''):(a.venc||'').localeCompare(b.venc||''));
+ const sit=x=>x.status==='pago'?`<span class="pill" style="background:var(--ok,#22c55e);color:#0e0e0f">Pago ${dBR(x.pagoEm)}</span>`:pagAtraso(x)?`<span class="pill" style="background:#ef4444;color:#fff">${recDias(x)} dia(s) em atraso</span>`:x.venc===h?'<span class="pill">Vence hoje</span>':'<span class="mut">A vencer</span>';
+ const linhas=lista.map(x=>`<tr><td>${dBR(x.venc)}</td><td>${esc(x.fornecedor||'—')}<small>${[esc(x.desc||''),x.parcelas>1&&`${x.parcela}/${x.parcelas}`,x.recorrente&&'<span title="repete todo mês">↻ mensal</span>'].filter(Boolean).join(' · ')}</small></td><td>${esc(catNome(x.catId)||'—')}</td><td>${PAG_FORMA[x.forma]||'—'}</td><td class="n">${brl(x.valor)}${x.status==='pago'&&Math.abs((+x.pago||0)-(+x.valor||0))>.004?`<small>pago ${brl(x.pago)}</small>`:''}</td><td>${sit(x)}</td>
+ <td>${x.nota?.anexo||x.anexo?`<button class="sm" title="Ver o arquivo da nota" onclick="finVerAnexo('${esc(x.nota?.anexo||x.anexo)}')"><span class="material-icons" style="font-size:16px;vertical-align:middle">attach_file</span></button>`:''}${ed?(x.status==='pago'?`<button class="sm" onclick="pagEstorna('${x.id}')">Estornar</button>`:`<button class="sm pri" onclick="pagBaixa('${x.id}')">Pagar</button><button class="sm" onclick="fPag('${x.id}')">Editar</button><button class="sm del" onclick="pagExcluir('${x.id}')">Excluir</button>`):''}</td></tr>`).join('');
+ // gasto do mês por grupo de categoria (o que já foi pago)
+ const grp={};for(const x of l.filter(x=>x.status==='pago'&&(x.pagoEm||'').startsWith(mes))){const k=finDe('categoria').find(c=>c.id===x.catId)?.grupo||'Sem categoria';grp[k]=(grp[k]||0)+(+x.pago||0)}
+ const cfg=finCfg(),anoDas=new Date().getFullYear(),temDas=l.some(x=>x.das&&(x.venc||'').startsWith(String(anoDas)));
+ return `<div class="fin-g">${card('Em atraso',soma(atr),atr.length+' conta(s)',atr.length?'#ef4444':'','atrasados')}${card('Vence hoje',soma(hoje),hoje.length+' conta(s)','','hoje')}${card('Próximos 7 dias',soma(sem),sem.length+' conta(s)','','semana')}${card('A pagar no mês',soma(doMes),doMes.length+' conta(s)','','mes')}${card('Pago no mês',pagoMes,'clique para ver os pagos','var(--ok,#22c55e)','pagos')}</div>
+ ${ed&&!temDas?`<div class="alert" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>O <b>DAS do MEI</b> de ${anoDas} ainda não está nas contas a pagar.</span><button class="sm pri" onclick="pagDas(${anoDas})">Lançar os DAS de ${anoDas} (dia 20)</button></div>`:''}
+ ${ed?`<div id="nota-drop" ondragover="event.preventDefault();this.style.borderColor='var(--fill,#f97316)'" ondragleave="this.style.borderColor=''" ondrop="event.preventDefault();this.style.borderColor='';lerNota({files:event.dataTransfer.files})" style="border:2px dashed var(--line,#444);border-radius:14px;padding:14px;text-align:center;margin:0 0 16px;color:var(--mut)"><span class="material-icons" aria-hidden="true" style="vertical-align:middle">upload_file</span> Arraste aqui o PDF ou o XML da nota do fornecedor: o app lê e preenche a conta a pagar sozinho.</div>`:''}
+ ${pagProgramacao(l)}
+ <div class="bar" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${[['abertos','Em aberto'],['atrasados','Atrasados'],['mes','Do mês'],['pagos','Pagos'],['todos','Todos']].map(([k,t])=>`<button class="sm" aria-pressed="${pagFiltro===k}" onclick="pagFiltro='${k}';render()"${pagFiltro===k?' style="background:var(--fill,#f97316);color:#0e0e0f"':''}>${t}</button>`).join('')}
+ <input type="search" placeholder="Buscar fornecedor, descrição…" value="${esc(pagBusca)}" oninput="pagBusca=this.value;clearTimeout(window._pb);window._pb=setTimeout(()=>{render();const i=document.querySelector('#fin input[type=search]');i&&(i.focus(),i.setSelectionRange(i.value.length,i.value.length))},350)" style="min-width:220px">
+ <label style="margin:0;display:flex;gap:4px;align-items:center">de<input type="date" value="${pagIni}" onchange="pagIni=this.value;pagMes='';pagFiltro='todos';render()"></label><label style="margin:0;display:flex;gap:4px;align-items:center">até<input type="date" value="${pagFim}" onchange="pagFim=this.value;pagMes='';pagFiltro='todos';render()"></label>${pagMes||pagIni||pagFim?`<button class="sm" onclick="pagMes='';pagIni='';pagFim='';render()">× ${pagMes?'mês '+pagMes.split('-').reverse().join('/'):'período'}</button>`:''}</div>
+ ${ed?'<span style="display:flex;gap:8px;flex-wrap:wrap"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;border:1px solid var(--fill,#f97316);border-radius:10px;padding:8px 14px;color:var(--fill,#f97316)"><span class="material-icons" aria-hidden="true">attach_file</span>Anexar nota (PDF, XML ou foto)<input type="file" accept="image/*,application/pdf,.pdf,.xml,text/xml" hidden onchange="lerNota(this)"></label><button class="pri" onclick="fPag()">+ Nova conta a pagar</button></span>':''}</div>
+ <div class="tw"><table><tr><th>Vencimento</th><th>Fornecedor</th><th>Categoria</th><th>Forma</th><th class="n">Valor</th><th>Situação</th><th></th></tr>${linhas||`<tr><td colspan="7" class="empty">${l.length?'Nada neste filtro.':'Nenhuma conta a pagar ainda. Lance tecido, aviamentos, facção, aluguel, energia…'}</td></tr>`}</table></div>
+ ${Object.keys(grp).length?`<div class="fin-c" style="margin-top:16px"><b>Pago no mês por grupo</b>${Object.entries(grp).sort((a,b)=>b[1]-a[1]).map(([g,v])=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line,#333)"><span>${esc(g)}</span><b>${brl(v)}</b></div>`).join('')}<small style="margin-top:6px">"Retiradas do dono" aparece separado: não é despesa da empresa.</small></div>`:''}`}
+
+// resumo de um mês escolhido (com parcelas, contas mensais e DAS daquele mês) e o que entra no mesmo mês
+function pagProgramacao(l){
+ const k=pagMes||hojeISO().slice(0,7),[a,m]=k.split('-').map(Number),M=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+ const vai=d=>{const t=new Date(a,m-1+d,1);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`};
+ const ps=l.filter(x=>(x.venc||'').startsWith(k)),rs=recDe().filter(x=>(x.venc||'').startsWith(k));
+ const pago=ps.filter(x=>x.status==='pago').reduce((t,x)=>t+(+x.pago||0),0),aberto=ps.filter(x=>x.status==='aberto').reduce((t,x)=>t+(+x.valor||0),0),tot=pago+aberto,entra=rs.reduce((t,x)=>t+(+x.valor||0),0),dif=entra-tot;
+ const it=(t,v,cor)=>`<div><small>${t}</small><div style="font-size:18px;font-weight:800${cor?';color:'+cor:''}">${v}</div></div>`;
+ return `<div class="fin-c" style="margin:0 0 16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+ <span style="display:flex;gap:6px;align-items:center"><button class="sm" onclick="pagMes='${vai(-1)}';pagIni='';pagFim='';pagFiltro='todos';render()" aria-label="Mês anterior">‹</button>
+ <input type="month" value="${k}" onchange="pagMes=this.value;pagIni='';pagFim='';pagFiltro='todos';render()" aria-label="Escolher mês" style="width:auto">
+ <button class="sm" onclick="pagMes='${vai(1)}';pagIni='';pagFim='';pagFiltro='todos';render()" aria-label="Próximo mês">›</button></span>
+ <b>${M[m-1][0].toUpperCase()+M[m-1].slice(1)} de ${a}</b></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:12px">${it('Contas',ps.length)}${it('Já pago',brl(pago),'var(--ok,#22c55e)')}${it('Falta pagar',brl(aberto),aberto?'#ef4444':'')}${it('Total do mês',brl(tot))}${it('A receber',brl(entra),'var(--ok,#22c55e)')}${it(dif<0?'Falta no mês':'Sobra no mês',brl(Math.abs(dif)),dif<0?'#ef4444':'var(--ok,#22c55e)')}</div>
+ <small style="margin-top:8px">Inclui as parcelas e as contas mensais que vencem no mês. A lista abaixo mostra as contas do mês escolhido.</small></div>`}
+
+// ===== NOTA DE FORNECEDOR: XML (lido aqui, exato) ou foto/PDF (lido pela IA na função ler-nota) =====
+function notaDoXml(txt){const x=new DOMParser().parseFromString(txt,'text/xml'),q=(el,t)=>el?.getElementsByTagName(t)[0]?.textContent?.trim()||null,n=v=>v==null?0:+v;
+ const inf=x.getElementsByTagName('infNFe')[0];if(!inf)throw new Error('Este XML não é de uma NF-e.');
+ const emit=x.getElementsByTagName('emit')[0],ide=x.getElementsByTagName('ide')[0],tot=x.getElementsByTagName('ICMSTot')[0],end=emit?.getElementsByTagName('enderEmit')[0],dest=x.getElementsByTagName('dest')[0];
+ return {tipo_documento:'NF-e',numero:q(ide,'nNF'),serie:q(ide,'serie'),chave:(inf.getAttribute('Id')||'').replace(/\D/g,'')||null,data_emissao:(q(ide,'dhEmi')||q(ide,'dEmi')||'').slice(0,10),natureza_operacao:q(ide,'natOp'),
+  emitente:{razao_social:q(emit,'xNome'),nome_fantasia:q(emit,'xFant'),cnpj:q(emit,'CNPJ')||q(emit,'CPF'),ie:q(emit,'IE'),endereco:[q(end,'xLgr'),q(end,'nro'),q(end,'xBairro')].filter(Boolean).join(', '),municipio:q(end,'xMun'),uf:q(end,'UF'),telefone:q(end,'fone')},
+  destinatario:{nome:q(dest,'xNome'),cnpj_cpf:q(dest,'CNPJ')||q(dest,'CPF')},
+  itens:[...x.getElementsByTagName('det')].map(d=>{const p=d.getElementsByTagName('prod')[0];return {codigo:q(p,'cProd'),descricao:q(p,'xProd'),ncm:q(p,'NCM'),cfop:q(p,'CFOP'),unidade:q(p,'uCom'),quantidade:n(q(p,'qCom')),valor_unitario:n(q(p,'vUnCom')),valor_total:n(q(p,'vProd')),interpretacao:null}}),
+  totais:{produtos:n(q(tot,'vProd')),frete:n(q(tot,'vFrete')),seguro:n(q(tot,'vSeg')),desconto:n(q(tot,'vDesc')),outras_despesas:n(q(tot,'vOutro')),ipi:n(q(tot,'vIPI')),icms:n(q(tot,'vICMS')),icms_st:n(q(tot,'vST')),total_nota:n(q(tot,'vNF'))},
+  duplicatas:[...x.getElementsByTagName('dup')].map(d=>({numero:q(d,'nDup'),vencimento:q(d,'dVenc'),valor:n(q(d,'vDup'))})),informacoes_complementares:q(x,'infCpl'),legivel:true,observacao:'',xml:true}}
+async function lerNota(inp){const fl=inp.files?.[0];if(inp.value!==undefined)inp.value='';if(!fl)return;window._notaArq=fl;
+ try{let d;
+  if(/xml$/i.test(fl.name)||fl.type.includes('xml'))d=notaDoXml(await fl.text());
+  else{aviso('Lendo a nota com a IA… (pode levar até 1 minuto)');
+   let mime=fl.type||'',data;
+   if(mime==='application/pdf'||/\.pdf$/i.test(fl.name)){mime='application/pdf';data=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(fl)});if(data.length>14e6)throw new Error('PDF grande demais (máx. ~10 MB).')}
+   else{const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('Não consegui abrir a imagem.'));i.src=URL.createObjectURL(fl)});
+    const k=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);mime='image/jpeg';data=c.toDataURL('image/jpeg',.88).split(',')[1];URL.revokeObjectURL(im.src)}
+   const {data:{session}}=await sb.auth.getSession();
+   const r=await fetch(SB_URL+'/functions/v1/ler-nota',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token,apikey:SB_KEY},body:JSON.stringify({image:{mime,data}})});
+   const j=await r.json().catch(()=>({}));if(!r.ok||!j.result)throw new Error(j.error||'A leitura falhou.');d=j.result;$('#toast').style.display='none'}
+  notaConferir(d,fl.name)}catch(e){aviso('Não consegui ler a nota: '+ptErro(e)+' Tente o XML da nota (o mais preciso), o PDF ou uma foto reta e com boa luz.')}}
+const notaCatSug=it=>{const t=it?.interpretacao?.tipo,d=String(it?.descricao||'').toLowerCase(),c=finDe('categoria').filter(k=>k.natureza==='despesa'),ach=re=>c.find(k=>re.test(k.nome))?.id||'';
+ return t==='tecido'||/tecido|malha|tactel|helanca|dry|sarja|tricoline|moletom|elastano/.test(d)?ach(/tecido/i):t==='aviamento'||/el[aá]stic|linha|bot[aã]o|etiqueta|z[ií]per|cord[aã]o|ilh[oó]s/.test(d)?ach(/aviamento/i):t==='maquina'?ach(/m[aá]quina/i):t==='servico'?ach(/fac[cç][aã]o|estamp/i):''};
+function notaConferir(d,arq){window._nota=d;const E=d.emitente||{},T=d.totais||{},its=d.itens||[],h=hojeISO();
+ const tot=+T.total_nota||its.reduce((a,i)=>a+(+i.valor_total||0),0);
+ const dups=(d.duplicatas||[]).filter(x=>+x.valor>0).length?d.duplicatas.filter(x=>+x.valor>0):[{numero:'1',vencimento:d.data_emissao||h,valor:tot}];
+ const dup=finDe('pagar').find(x=>x.nota&&((d.chave&&x.nota.chave===d.chave)||(x.nota.numero===d.numero&&String(x.nota.cnpj||'').replace(/\D/g,'')===String(E.cnpj||'').replace(/\D/g,''))));
+ const cats=finDe('categoria').filter(k=>k.natureza==='despesa'),contas=finDe('conta').filter(k=>k.ativa!==false),sug=notaCatSug(its.slice().sort((a,b)=>(+b.valor_total||0)-(+a.valor_total||0))[0]);
+ const mats=(S.materiais||[]).slice().sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+ const sa=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),matSug=it=>{const dd=sa(it.descricao);return mats.find(m=>m.nome&&dd.includes(sa(m.nome))&&(!m.cor||dd.includes(sa(m.cor))))?.id||''};
+ const interp=i=>{const p=i.interpretacao||{};return [p.tipo,p.material,p.cor,p.composicao,p.gramatura&&p.gramatura+' g/m²',p.largura_m&&nf(p.largura_m,2)+' m larg.'].filter(Boolean).map(esc).join(' · ')};
+ const avisos=[dup&&'<b>Atenção: esta nota já foi lançada</b> ('+esc(dup.fornecedor)+', '+dBR(dup.venc)+').',!d.legivel&&'A leitura ficou difícil: confira tudo.',d.observacao&&esc(d.observacao),Math.abs(its.reduce((a,i)=>a+(+i.valor_total||0),0)-(+T.produtos||0))>.05&&+T.produtos?'A soma dos itens não bate com o total de produtos da nota: confira.':'',Math.abs(dups.reduce((a,x)=>a+(+x.valor||0),0)-tot)>.05?'As parcelas não somam o total da nota: ajuste abaixo.':''].filter(Boolean);
+ modal('Nota do fornecedor — confira e lance',`${avisos.length?`<div class="alert">${avisos.join('<br>')}</div>`:''}
+ <div class="fin-c" style="margin:0 0 12px"><b>${esc(E.razao_social||'Fornecedor')}</b>${E.nome_fantasia?` <small style="display:inline">(${esc(E.nome_fantasia)})</small>`:''}<small>CNPJ ${esc(E.cnpj||'—')}${E.ie?' · IE '+esc(E.ie):''}${E.municipio?' · '+esc(E.municipio)+'/'+esc(E.uf||''):''}</small>
+ <small>${esc(d.tipo_documento||'Nota')} nº ${esc(d.numero||'—')}${d.serie?' série '+esc(d.serie):''} · emitida em ${dBR(d.data_emissao)}${d.natureza_operacao?' · '+esc(d.natureza_operacao):''}${d.xml?' · lida do XML':' · lida pela IA'}</small>${d.chave?`<small style="word-break:break-all">Chave ${esc(d.chave)}</small>`:''}</div>
+ <div class="tw"><table><tr><th>Produto</th><th class="n">Qtde</th><th class="n">Unit.</th><th class="n">Total</th></tr>
+ ${its.map((i,k)=>`<tr><td>${esc(i.descricao||'—')}<small>${[i.codigo&&'cód. '+esc(i.codigo),i.ncm&&'NCM '+esc(i.ncm),i.cfop&&'CFOP '+esc(i.cfop)].filter(Boolean).join(' · ')}</small>${interp(i)?`<small style="color:var(--fill,#f97316)">${interp(i)}</small>`:''}${mats.length?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><select name="mat${k}" aria-label="Matéria-prima do app" style="width:auto;max-width:240px"><option value="">ligar à matéria-prima…</option>${mats.map(m=>`<option value="${m.id}"${matSug(i)===m.id?' selected':''}>${esc(m.nome)}${m.cor?' · '+esc(m.cor):''}</option>`).join('')}</select><label style="margin:0;font-size:12px;display:flex;gap:4px;align-items:center"><input type="checkbox" name="preco${k}" ${(()=>{const m=mats.find(x=>x.id===matSug(i)),u=String(i.unidade||'').toUpperCase();return m&&m.tipo==='tecido'&&((m.cobr==='kg'&&/^KG/.test(u))||(m.cobr!=='kg'&&/^(M|MT|MTS|METRO)/.test(u)))?'checked':''})()}> atualizar o preço</label></div>`:''}</td><td class="n">${nf(i.quantidade,3).replace(/,?0+$/,'')} ${esc(i.unidade||'')}</td><td class="n">${brl4(i.valor_unitario)}</td><td class="n">${brl(i.valor_total)}</td></td></tr>`).join('')||'<tr><td colspan="4" class="empty">A IA não encontrou itens.</td></tr>'}</table></div>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0">${[['Produtos',T.produtos],['Frete',T.frete],['Desconto',T.desconto],['IPI',T.ipi],['ICMS ST',T.icms_st],['Outras',T.outras_despesas]].filter(x=>+x[1]).map(([a,b])=>`<div><small style="display:block">${a}</small><b>${brl(b)}</b></div>`).join('')}<div><small style="display:block">Total da nota</small><b style="color:var(--fill,#f97316)">${brl(tot)}</b></div></div>
+ <section class="vit-sec"><h4><span>1</span>Lançar em contas a pagar</h4>
+ <div class="g2"><label>Categoria<select name="catId" required><option value="">— escolha —</option>${cats.map(k=>`<option value="${k.id}"${sug===k.id?' selected':''}>${esc(k.grupo)} · ${esc(k.nome)}</option>`).join('')}</select></label><label>Forma<select name="forma">${Object.entries(PAG_FORMA).map(([k,l])=>`<option value="${k}"${(d.forma_pagamento==='pix'?'pix':d.forma_pagamento==='cartao'?'cartao':d.forma_pagamento==='dinheiro'?'dinheiro':'boleto')===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
+ <label>Conta que paga<select name="contaId"><option value="">—</option>${contas.map(k=>`<option value="${k.id}">${esc(k.nome)}</option>`).join('')}</select></label>
+ <div class="tw"><table><tr><th>Parcela</th><th>Vencimento</th><th class="n">Valor (R$)</th></tr>${dups.map((x,k)=>`<tr><td>${k+1}/${dups.length}${x.numero?` <small style="display:inline">dup. ${esc(x.numero)}</small>`:''}</td><td><input type="date" name="dv${k}" required value="${esc(x.vencimento||h)}"></td><td class="n"><input type="number" step="0.01" min="0.01" name="dval${k}" required value="${(+x.valor||0).toFixed(2)}" style="max-width:130px;text-align:right"></td></tr>`).join('')}</table></div>
+ <input type="hidden" name="nparc" value="${dups.length}"></section>${d.informacoes_complementares?`<small>Inf. complementares: ${esc(String(d.informacoes_complementares).slice(0,400))}</small>`:''}`,
+ async f=>{const d=window._nota,E=d.emitente||{},n=+f.nparc,grupo=Date.now().toString(36),anexo=await finAnexar(window._notaArq,'notas/'+grupo);
+  const nota={numero:d.numero||'',serie:d.serie||'',chave:d.chave||'',emissao:d.data_emissao||'',cnpj:E.cnpj||'',razao:E.razao_social||'',itens:(d.itens||[]).map(({interpretacao,...i})=>({...i,interp:interpretacao||null})),totais:d.totais||{},arquivo:arq||'',origem:d.xml?'xml':'ia',anexo};
+  for(let k=0;k<n;k++)await db.collection('fin').add({tipo:'pagar',status:'aberto',fornecedor:E.nome_fantasia||E.razao_social||'Fornecedor',desc:`NF ${d.numero||''}${n>1?` · parc. ${k+1}/${n}`:''}`,catId:f.catId,forma:f.forma,contaId:f.contaId||'',doc:'NF '+(d.numero||''),valor:+f['dval'+k],venc:f['dv'+k],parcela:k+1,parcelas:n,grupo,nota:k===0?nota:{numero:nota.numero,chave:nota.chave,cnpj:nota.cnpj,anexo},criadoEm:new Date().toISOString()});
+  // atualiza o preço da matéria-prima ligada (preço por unidade da nota)
+  const falhas=[];for(const [k,i] of (d.itens||[]).entries()){const mid=f['mat'+k];if(!mid||!f['preco'+k])continue;try{await db.doc('materiais/'+mid).update({preco:+i.valor_unitario||0,forn:E.nome_fantasia||E.razao_social||'',precoNota:{numero:d.numero||'',data:d.data_emissao||'',un:i.unidade||''}})}catch(e){falhas.push(i.descricao)}}
+  if(falhas.length)setTimeout(()=>aviso('Lançado. Não consegui atualizar o preço de: '+falhas.join(', ')+' (precisa de permissão em Matéria-prima).'),300)})}
+
+// anexos do financeiro no Storage (bucket privado 'financeiro'); devolve o caminho ou '' se falhar
+async function finAnexar(fl,pasta){if(!fl)return '';const nome=String(fl.name||'arquivo').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.-]+/g,'-').slice(-80),cam=pasta+'/'+nome;
+ const {error}=await sb.storage.from('financeiro').upload(cam,fl,{contentType:fl.type||(/xml$/i.test(nome)?'text/xml':'application/octet-stream'),upsert:true});
+ if(error){console.warn('anexo',error);setTimeout(()=>aviso('A conta foi lançada, mas o arquivo não foi anexado: '+ptErro(error)),300);return ''}return cam}
+async function finVerAnexo(cam){const w=window.open('','_blank');const {data,error}=await sb.storage.from('financeiro').createSignedUrl(cam,300);if(error||!data?.signedUrl){w&&w.close();aviso('Não consegui abrir o arquivo: '+ptErro(error));return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl}
+function fPag(id){window._pagArq=null;const x=id?finDe('pagar').find(k=>k.id===id)||{}:{forma:'boleto',venc:hojeISO()};
+ const cats=finDe('categoria').filter(k=>k.natureza==='despesa'),contas=finDe('conta').filter(k=>k.ativa!==false);
+ const forn=[...new Set(finDe('pagar').map(k=>k.fornecedor).filter(Boolean))];
+ modal(id?'Editar conta a pagar':'Nova conta a pagar',`<div class="g2"><label>Fornecedor / a quem pagar<input name="fornecedor" required list="pag-forn" value="${esc(x.fornecedor)}"></label><label>Descrição<input name="desc" value="${esc(x.desc)}" placeholder="ex.: 50 m de tactel preto"></label></div>
+ <datalist id="pag-forn">${forn.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <div class="g2"><label>Categoria<select name="catId" required><option value="">— escolha —</option>${cats.map(k=>`<option value="${k.id}"${x.catId===k.id?' selected':''}>${esc(k.grupo)} · ${esc(k.nome)}</option>`).join('')}</select></label><label>Valor${id?'':' total'} (R$)<input name="valor" type="number" step="0.01" min="0.01" required value="${x.valor??''}"></label></div>
+ <div class="g2"><label>${id?'Vencimento':'1º vencimento'}<input name="venc" type="date" required value="${esc(x.venc)}"></label><label>Forma<select name="forma">${Object.entries(PAG_FORMA).map(([k,l])=>`<option value="${k}"${x.forma===k?' selected':''}>${l}</option>`).join('')}</select></label></div>
+ <div class="g2"><label>Conta que paga<select name="contaId"><option value="">—</option>${contas.map(k=>`<option value="${k.id}"${x.contaId===k.id?' selected':''}>${esc(k.nome)}</option>`).join('')}</select></label><label>Nº do documento / nota<input name="doc" value="${esc(x.doc)}"></label></div>
+ ${id?'':`<fieldset><legend>Repetição</legend><div class="g2"><label>Como<select name="rep"><option value="1">Uma vez só</option><option value="parc">Parcelado (divide o valor)</option><option value="mensal">Repete todo mês (mesmo valor)</option></select></label><label>Quantas vezes<input name="vezes" type="number" min="1" max="60" value="12"></label></div><small>Parcelado: o valor total é dividido. Todo mês: cria uma conta por mês com o mesmo valor (aluguel, internet, contador…).</small></fieldset>`}
+ <label>Anexo (nota, boleto ou recibo)${x.anexo?' <small style="display:inline">— já tem um arquivo; escolha outro para trocar</small>':''}<input type="file" accept="application/pdf,.pdf,.xml,image/*" onchange="window._pagArq=this.files[0]"></label>
+ <label>Observação<input name="obs" value="${esc(x.obs)}"></label>`,
+ async f=>{const anexo=window._pagArq?await finAnexar(window._pagArq,'contas/'+Date.now().toString(36)):x.anexo||'';window._pagArq=null;const base={tipo:'pagar',anexo,status:x.status||'aberto',fornecedor:f.fornecedor.trim(),desc:(f.desc||'').trim(),catId:f.catId,forma:f.forma,contaId:f.contaId||'',doc:(f.doc||'').trim(),obs:(f.obs||'').trim()};
+  if(id){const d={...x,...base,valor:+f.valor,venc:f.venc};delete d.id;await db.doc('fin/'+id).set(d);return}
+  const n=f.rep==='1'?1:Math.max(1,Math.min(60,+f.vezes||1)),grupo=Date.now().toString(36),cent=Math.round(+f.valor*100);
+  for(let i=0;i<n;i++){const v=f.rep==='parc'?(Math.floor(cent/n)+(i===0?cent-Math.floor(cent/n)*n:0))/100:+f.valor;
+   const ven=(()=>{const t=new Date(f.venc+'T12:00:00'),dia=t.getDate();t.setDate(1);t.setMonth(t.getMonth()+i);t.setDate(Math.min(dia,new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return t.toLocaleDateString('sv')})();
+   await db.collection('fin').add({...base,valor:v,venc:ven,parcela:i+1,parcelas:f.rep==='parc'?n:1,recorrente:f.rep==='mensal',grupo,criadoEm:new Date().toISOString()})}})}
+function pagBaixa(id){const x=finDe('pagar').find(k=>k.id===id);if(!x)return;const contas=finDe('conta').filter(k=>k.ativa!==false);
+ modal(`Pagar · ${esc(x.fornecedor||'')}`,`<p>${esc(x.desc||catNome(x.catId))} · vencimento ${dBR(x.venc)} · <b>${brl(x.valor)}</b>${pagAtraso(x)?` · <b style="color:#ef4444">${recDias(x)} dia(s) de atraso</b>`:''}</p>
+ <div class="g2"><label>Data do pagamento<input name="pagoEm" type="date" required value="${hojeISO()}"></label><label>Conta<select name="contaId" required><option value="">— escolha —</option>${contas.map(k=>`<option value="${k.id}"${x.contaId===k.id||contas.length===1?' selected':''}>${esc(k.nome)}</option>`).join('')}</select></label></div>
+ <div class="g2"><label>Juros / multa (R$)<input name="juros" type="number" step="0.01" min="0" value="0" oninput="this.form.pago.value=(${+x.valor||0}+(+this.value||0)-(+this.form.descv.value||0)).toFixed(2)"></label><label>Desconto (R$)<input name="descv" type="number" step="0.01" min="0" value="0" oninput="this.form.pago.value=(${+x.valor||0}+(+this.form.juros.value||0)-(+this.value||0)).toFixed(2)"></label></div>
+ <label>Valor que saiu da conta (R$)<input name="pago" type="number" step="0.01" min="0" required value="${(+x.valor||0).toFixed(2)}"></label>${!contas.length?'<div class="alert">Cadastre uma conta em "Contas e caixa" antes.</div>':''}`,
+ async f=>{const d={...x,status:'pago',pagoEm:f.pagoEm,contaId:f.contaId,juros:+f.juros||0,descv:+f.descv||0,pago:+f.pago||0};delete d.id;await db.doc('fin/'+id).set(d)})}
+async function pagEstorna(id){const x=finDe('pagar').find(k=>k.id===id);if(!x||!await confirma('Desfazer o pagamento de '+brl(x.pago)+' para '+(x.fornecedor||'')+'? A conta volta para em aberto.'))return;
+ const d={...x,status:'aberto'};for(const k of ['id','pagoEm','pago','juros','descv'])delete d[k];await db.doc('fin/'+id).set(d)}
+async function pagExcluir(id){const x=finDe('pagar').find(k=>k.id===id);if(!x)return;
+ const futuras=x.grupo?finDe('pagar').filter(k=>k.grupo===x.grupo&&k.status==='aberto'&&k.venc>=x.venc&&k.id!==id):[];
+ if(futuras.length&&await confirma(`Esta conta faz parte de uma série. Excluir também as ${futuras.length} seguintes em aberto?`)){for(const k of [x,...futuras])await db.doc('fin/'+k.id).delete();return}
+ if(await confirma('Excluir esta conta a pagar?'))await db.doc('fin/'+id).delete()}
+// DAS do ano: 12 contas no dia 20 do mês seguinte à competência (o DAS de janeiro vence em 20/fev)
+async function pagDas(ano){const c=finCfg(),v=+c.das||DAS_2026[c.atividade||'industria'];let cat=finDe('categoria').find(k=>/das/i.test(k.nome));
+ if(!await confirma(`Lançar os DAS de ${brl(v)} de ${ano} que ainda vão vencer (todo dia 20 do mês seguinte à competência)? Os já vencidos ficam de fora: se algum não foi pago, lance à mão.`))return;
+ if(!cat){await db.collection('fin').add({tipo:'categoria',natureza:'despesa',grupo:'Impostos',nome:'DAS do MEI'});cat=finDe('categoria').find(k=>/das/i.test(k.nome))}
+ for(let m=1;m<=12;m++){const vm=m===12?`${ano+1}-01-20`:`${ano}-${String(m+1).padStart(2,'0')}-20`;if(vm<hojeISO())continue;
+  await db.collection('fin').add({tipo:'pagar',status:'aberto',fornecedor:'Receita Federal (PGMEI)',desc:`DAS competência ${String(m).padStart(2,'0')}/${ano}`,catId:cat?.id||'',forma:'boleto',valor:v,venc:vm,das:true,parcela:1,parcelas:1,criadoEm:new Date().toISOString()})}}
 function finMei(ed){
  const c=finCfg(),ano=new Date().getFullYear(),r=meiResumo(ano),pct=r.lim?r.fat/r.lim*100:0,pctC=r.lim?(r.fat+r.cart)/r.lim*100:0;
  const mesAt=new Date().getMonth()+1,media=r.fat/mesAt,proj=media*12,teto=r.lim*1.2;
@@ -1642,7 +1783,7 @@ function finContas(ed){
  <div class="tw"><table><tr><th>Conta</th><th>Tipo</th><th>Banco / agência / conta</th><th class="n">Saldo inicial</th><th>Em</th><th class="n">Saldo atual</th><th></th></tr>
  ${l.map(x=>`<tr${x.ativa===false?' style="opacity:.55"':''}><td>${esc(x.nome)}${x.ativa===false?' <small>(desativada)</small>':''}</td><td>${FIN_TIPOCONTA[x.tipoConta]||'—'}</td><td>${esc([x.banco,x.agencia&&'ag. '+x.agencia,x.numero&&'c/c '+x.numero].filter(Boolean).join(' · ')||'—')}</td><td class="n">${brl(x.saldoInicial)}</td><td>${x.dataSaldo?esc(x.dataSaldo.split('-').reverse().join('/')):'—'}</td><td class="n"><b>${brl(contaSaldo(x))}</b></td><td>${ed?`<button class="sm" onclick="fConta('${x.id}')">Editar</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Cadastre as contas da empresa: banco, conta Pix, caixa em dinheiro e maquininha.</td></tr>'}
  ${l.length?`<tr><td colspan="5"><b>Saldo atual das contas ativas</b></td><td class="n"><b>${brl(tot)}</b></td><td></td></tr>`:''}</table></div>
- <p class="mut" style="font-size:13px">O saldo atual soma o saldo inicial e os recebimentos lançados na conta depois da data do saldo (as contas a pagar entram na próxima etapa). Use contas só da empresa: misturar com a conta pessoal é o erro mais comum do MEI.</p>`}
+ <p class="mut" style="font-size:13px">O saldo atual é o saldo inicial + o que foi recebido − o que foi pago nesta conta depois da data do saldo. Use contas só da empresa: misturar com a conta pessoal é o erro mais comum do MEI.</p>`}
 function fConta(id){const x=id?finDe('conta').find(c=>c.id===id)||{}:{};
  modal(id?'Editar conta':'Nova conta',`<label>Nome<input name="nome" required placeholder="Ex.: Nubank PJ, Caixa da loja" value="${esc(x.nome)}"></label>
  <label>Tipo<select name="tipoConta">${Object.entries(FIN_TIPOCONTA).map(([k,l])=>`<option value="${k}"${x.tipoConta===k?' selected':''}>${l}</option>`).join('')}</select></label>
