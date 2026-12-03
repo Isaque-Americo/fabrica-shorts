@@ -1511,7 +1511,7 @@ function recParcelas(f){const n=Math.max(1,Math.min(24,+f.n.value||+f.n||1)),tot
 function recPrev(f){const el=f.querySelector('#rec-prev');if(!el)return;const ps=recParcelas(f.elements),tx=+f.elements.taxa.value||0;
  el.innerHTML=`<table><tr><th>Parcela</th><th>Vencimento</th><th class="n">Valor</th>${tx?'<th class="n">Líquido</th>':''}</tr>${ps.map(p=>`<tr><td>${p.parcela}/${p.parcelas}</td><td>${dBR(p.venc)}</td><td class="n">${brl(p.valor)}</td>${tx?`<td class="n">${brl(p.valor*(1-tx/100))}</td>`:''}</tr>`).join('')}</table>`}
 // conta avulsa ou edição (inclui dados do cheque)
-function fRec(id,pre){const x=id?finDe('receber').find(r=>r.id===id)||{}:{forma:'pix',venc:hojeISO(),...(pre||{})},c=x.cheque||{};
+function fRec(id,pre){if(!finDe('categoria').length){finCatGarante().then(()=>fRec(id,pre));return}const x=id?finDe('receber').find(r=>r.id===id)||{}:{forma:'pix',venc:hojeISO(),...(pre||{})},c=x.cheque||{};
  const cats=finDe('categoria').filter(k=>k.natureza==='receita'),contas=finDe('conta').filter(k=>k.ativa!==false);
  modal(id?'Editar conta a receber':pre?'Cheque lido — confira e salve':'Conta a receber avulsa',`<div class="g2"><label>Cliente<input name="cliente" required list="rec-cli" value="${esc(x.cliente)}"></label><label>Valor (R$)<input name="valor" type="number" step="0.01" min="0.01" required value="${x.valor??''}"></label></div>
  <datalist id="rec-cli">${[...new Set([...S.cadastros.map(k=>k.store_name).filter(Boolean),...S.pedidos.map(o=>o.cliente).filter(Boolean)])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
@@ -1617,7 +1617,7 @@ function notaDoXml(txt){const x=new DOMParser().parseFromString(txt,'text/xml'),
   itens:[...x.getElementsByTagName('det')].map(d=>{const p=d.getElementsByTagName('prod')[0];return {codigo:q(p,'cProd'),descricao:q(p,'xProd'),ncm:q(p,'NCM'),cfop:q(p,'CFOP'),unidade:q(p,'uCom'),quantidade:n(q(p,'qCom')),valor_unitario:n(q(p,'vUnCom')),valor_total:n(q(p,'vProd')),interpretacao:null}}),
   totais:{produtos:n(q(tot,'vProd')),frete:n(q(tot,'vFrete')),seguro:n(q(tot,'vSeg')),desconto:n(q(tot,'vDesc')),outras_despesas:n(q(tot,'vOutro')),ipi:n(q(tot,'vIPI')),icms:n(q(tot,'vICMS')),icms_st:n(q(tot,'vST')),total_nota:n(q(tot,'vNF'))},
   duplicatas:[...x.getElementsByTagName('dup')].map(d=>({numero:q(d,'nDup'),vencimento:q(d,'dVenc'),valor:n(q(d,'vDup'))})),informacoes_complementares:q(x,'infCpl'),legivel:true,observacao:'',xml:true}}
-async function lerNota(inp){const fl=inp.files?.[0];if(inp.value!==undefined)inp.value='';if(!fl)return;window._notaArq=fl;
+async function lerNota(inp){const fl=inp.files?.[0];if(inp.value!==undefined)inp.value='';if(!fl)return;await finCatGarante();window._notaArq=fl;
  try{let d;
   if(/xml$/i.test(fl.name)||fl.type.includes('xml'))d=notaDoXml(await fl.text());
   else{aviso('Lendo a nota com a IA… (pode levar até 1 minuto)');
@@ -1663,7 +1663,7 @@ async function finAnexar(fl,pasta){if(!fl)return '';const nome=String(fl.name||'
  const {error}=await sb.storage.from('financeiro').upload(cam,fl,{contentType:fl.type||(/xml$/i.test(nome)?'text/xml':'application/octet-stream'),upsert:true});
  if(error){console.warn('anexo',error);setTimeout(()=>aviso('A conta foi lançada, mas o arquivo não foi anexado: '+ptErro(error)),300);return ''}return cam}
 async function finVerAnexo(cam){const w=window.open('','_blank');const {data,error}=await sb.storage.from('financeiro').createSignedUrl(cam,300);if(error||!data?.signedUrl){w&&w.close();aviso('Não consegui abrir o arquivo: '+ptErro(error));return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl}
-function fPag(id){window._pagArq=null;const x=id?finDe('pagar').find(k=>k.id===id)||{}:{forma:'boleto',venc:hojeISO()};
+function fPag(id){if(!finDe('categoria').length){finCatGarante().then(()=>fPag(id));return}window._pagArq=null;const x=id?finDe('pagar').find(k=>k.id===id)||{}:{forma:'boleto',venc:hojeISO()};
  const cats=finDe('categoria').filter(k=>k.natureza==='despesa'),contas=finDe('conta').filter(k=>k.ativa!==false);
  const forn=[...new Set(finDe('pagar').map(k=>k.fornecedor).filter(Boolean))];
  modal(id?'Editar conta a pagar':'Nova conta a pagar',`<div class="g2"><label>Fornecedor / a quem pagar<input name="fornecedor" required list="pag-forn" value="${esc(x.fornecedor)}"></label><label>Descrição<input name="desc" value="${esc(x.desc)}" placeholder="ex.: 50 m de tactel preto"></label></div>
@@ -1775,7 +1775,7 @@ function ofxLer(txt){const t=[],re=/<STMTTRN>([\s\S]*?)(?:<\/STMTTRN>|(?=<STMTTR
  while((m=re.exec(txt)))t.push({fitid:tag(m[1],'FITID'),data:dt(tag(m[1],'DTPOSTED')),valor:+tag(m[1],'TRNAMT').replace(',','.'),desc:[tag(m[1],'NAME'),tag(m[1],'MEMO')].filter(Boolean).join(' · '),tipo:tag(m[1],'TRNTYPE')});
  const bal=/<LEDGERBAL>[\s\S]*?<BALAMT>([^<\r\n]*)[\s\S]*?<DTASOF>([^<\r\n]*)/i.exec(txt);
  return {trans:t.filter(x=>x.data&&x.valor),saldo:bal?+bal[1].replace(',','.'):null,saldoEm:bal?dt(bal[2]):'',banco:tag(txt,'ORG')||tag(txt,'BANKID')}}
-async function lerOfx(inp){const fl=inp.files?.[0];inp.value='';if(!fl)return;let txt=await fl.text();
+async function lerOfx(inp){const fl=inp.files?.[0];inp.value='';if(!fl)return;await finCatGarante();let txt=await fl.text();
  if(/charset:1252|ENCODING:USASCII/i.test(txt.slice(0,400)))txt=new TextDecoder('windows-1252').decode(await fl.arrayBuffer());
  const o=ofxLer(txt);if(!o.trans.length){aviso('Não encontrei lançamentos neste arquivo. Exporte o extrato em formato OFX no internet banking do Sicredi.');return}
  window._ofx=o;ofxConferir()}
@@ -1905,6 +1905,11 @@ function fCat(id){const x=id?finDe('categoria').find(c=>c.id===id)||{}:{natureza
  async f=>{const d={...x,tipo:'categoria',nome:f.nome.trim(),natureza:f.natureza,grupo:(f.grupo||'').trim()||'Outras'};delete d.id;id?await db.doc('fin/'+id).set(d):await db.collection('fin').add(d)})}
 async function finCatPadrao(){if(!await confirma('Criar as '+FIN_CAT_PADRAO.length+' categorias padrão para confecção? Depois dá para editar e excluir.'))return;
  for(const [natureza,grupo,nome] of FIN_CAT_PADRAO)await db.collection('fin').add({tipo:'categoria',natureza,grupo,nome})}
+// sem nenhuma categoria cadastrada, cria as padrão sozinho (senão a lista da nota/conta fica vazia)
+let _catCriando=null;async function finCatGarante(){if(finDe('categoria').length)return;
+ _catCriando=_catCriando||(async()=>{for(const [natureza,grupo,nome] of FIN_CAT_PADRAO)await db.collection('fin').add({tipo:'categoria',natureza,grupo,nome});
+  for(let i=0;i<30&&!finDe('categoria').length;i++)await new Promise(ok=>setTimeout(ok,100))})();
+ try{await _catCriando}finally{_catCriando=null}}
 function painel(){
 if(appProfile?.role==='representante')return painelRepresentante();
 if(appProfile?.role==='lojista')return painelLojista();
